@@ -13,15 +13,15 @@ import type { UsageService } from "./usageService.js";
  */
 export function createTranscriptService(ctx: ServiceContext, provider: InsightProvider, usage: UsageService, opinionMaxLength = DEFAULT_OPINION_MAX_LENGTH) {
   return {
-    async extract(sessionId: string, text: string): Promise<OpinionCandidate[]> {
+    async extract(sessionId: string, { text, deviceId }: { text: string; deviceId: string }): Promise<OpinionCandidate[]> {
       const session = await ctx.repos.sessions.get(sessionId);
       if (!session) throw notFound("テーマ");
       const event = await ctx.repos.events.get(session.eventId);
       if (!event) throw notFound("テーマ");
       // 投稿を受け付けていないテーマでは、AIを呼ばない(課金と悪用を避ける)
       if (!isAccepting(event, session, ctx.now())) throw badRequest("not_accepting", "いま投稿を受け付けていないため、付箋の候補を作れません");
-      // 課金が発生する前に、1日の上限を使う
-      await usage.consume("transcript", session.eventId);
+      // 課金が発生する前に、上限を使う
+      await usage.consumeTranscript({ sessionId, eventId: session.eventId, deviceId });
       let raw: unknown;
       try {
         raw = await provider.extractOpinions({ question: session.prompt, text });

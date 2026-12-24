@@ -88,8 +88,11 @@ export interface UsageRepository {
   /**
    * 1日あたりの利用を1回分、使う。上限に達していれば使わず、allowed を false にする。
    * 並行して呼ばれても、上限を超えない(DynamoDB では、1回分ごとの印を、条件付きで作る)。
+   * dayKey は区切りを表す文字列で、日付のほか、分のキーも渡せる。
+   * ttlSeconds は、記録を消すまでの秒数(指定がなければ3日)。メモリ実装とデモ用は、期限を持たない
+   * (区切りが変わればキーも変わるので、上限の判定は同じになる)。
    */
-  consume(scope: string, dayKey: string, limit: number): Promise<{ allowed: boolean; used: number }>;
+  consume(scope: string, dayKey: string, limit: number, ttlSeconds?: number): Promise<{ allowed: boolean; used: number }>;
   /** いまの利用回数(読むだけ) */
   used(scope: string, dayKey: string): Promise<number>;
 }

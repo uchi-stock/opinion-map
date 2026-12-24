@@ -97,3 +97,20 @@ describe("投稿の一覧と数", () => {
     expect(await repos.opinions.countCreatedSince("s1", "2026-01-01T00:00:04.000Z")).toBe(0);
   });
 });
+
+describe("利用回数の記録の期限", () => {
+  const nowSeconds = Date.parse(at) / 1000;
+  const consumeOnce = async (ttlSeconds?: number) => {
+    const store = new MemoryKvStore();
+    await createDynamoRepositories(store, () => new Date(at)).usage.consume("scope", "key", 5, ttlSeconds);
+    return (await store.get("USAGE#scope#key#1"))?.ttl;
+  };
+
+  it("指定がなければ、3日で消える", async () => {
+    expect(await consumeOnce()).toBe(nowSeconds + 3 * 24 * 60 * 60);
+  });
+
+  it("秒数を指定すると、その期限になる", async () => {
+    expect(await consumeOnce(600)).toBe(nowSeconds + 600);
+  });
+});

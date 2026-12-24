@@ -132,6 +132,8 @@ export interface EventRecord {
   showPendingProposals?: boolean;
   /** 作った管理者のメール。トークンで作ったときは "(token)"。以前のイベントには無い */
   createdBy?: string;
+  /** 削除の途中のとき、削除を始めた時刻。変更は受け付けない */
+  deletingAt?: string;
   /** 作った管理者のプロフィール画像のURL(一覧のときだけ) */
   creatorPicture?: string;
   createdAt: string;

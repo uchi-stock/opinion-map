@@ -2,6 +2,7 @@ import type { EventRecord } from "../domain/types.js";
 import type { EventInput, EventPatch } from "../domain/validation.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
+import { assertNotDeleting } from "./deletionGuard.js";
 
 export function createEventService(ctx: ServiceContext) {
   return {
@@ -32,6 +33,7 @@ export function createEventService(ctx: ServiceContext) {
 
     async update(id: string, patch: EventPatch): Promise<EventRecord> {
       const event = await this.get(id);
+      assertNotDeleting(event);
       const { currentSessionId, openSessionIds, ...rest } = patch;
       const next: EventRecord = { ...event, ...rest, updatedAt: ctx.now().toISOString() };
       // 開くテーマは、このイベントの、下書きでないテーマだけ

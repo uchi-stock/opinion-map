@@ -53,6 +53,7 @@ npm run dev --workspace backend
 | `POST /events` | イベントを作る（下書き） | 運営者 |
 | `GET /events` | イベント一覧 | 運営者 |
 | `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 運営者 |
+| `DELETE /events/:id` | 下書き・終了のイベントを、属するものごと削除する（公開中は409。消し切れなければ202で、定期実行が続ける） | 運営者 |
 | `POST /events/:id/sessions` | テーマを作る（下書き） | 運営者 |
 | `GET /events/:id/sessions` | テーマ一覧 | 運営者 |
 | `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 運営者 |
@@ -121,6 +122,7 @@ npm run dev --workspace backend
 - 公開情報には `deadlineAt` と `serverNow` を付ける。残り時間は、端末の時計でなく、この差で出す
 - 1分ごとの定期実行（EventBridge）が、締め切りを過ぎたテーマを「終了」にし、投稿があればAIの分析を始める。分析の1日の上限や、基盤の未設定は、ふつうの分析と同じに扱う（失敗しても、受付は止まったまま）
 - 定期実行は、同じ Lambda に `rate(1 minute)` で付ける。デモ版は、画面を開いている間だけ10秒ごとに確かめる
+- 定期実行は、削除の途中のイベントがあれば、続きを消す（[データの保存期間と消し方](../docs/data-retention.md)）
 
 ### テーマの更新が重なったとき
 

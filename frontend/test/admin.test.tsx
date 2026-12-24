@@ -76,6 +76,10 @@ function fakeAdminBackend(
       return json(created, 201);
     }
     let m = /^\/events\/([^/]+)$/.exec(path);
+    if (method === "DELETE" && m) {
+      state.events = state.events.filter((e) => e.id !== m![1]);
+      return json({ deleted: true });
+    }
     if (method === "PATCH" && m) {
       state.events = state.events.map((e) => (e.id === m![1] ? { ...e, ...body, updatedAt: `${Date.now()}` } : e));
       return json(state.events.find((e) => e.id === m![1]));

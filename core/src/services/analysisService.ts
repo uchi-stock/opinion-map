@@ -10,6 +10,7 @@ import type {
 import { inputOpinionIds, MAX_ANALYSIS_OPINIONS } from "../analysis/types.js";
 import { AppError, badRequest, conflict, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
+import { assertSessionNotDeleting } from "./deletionGuard.js";
 import type { UsageService } from "./usageService.js";
 
 /** 分析の実行の上限時間。これを超えて終わらない実行は、失敗として扱う */
@@ -77,6 +78,7 @@ export function createAnalysisService(
     retryOf?: string,
   ): Promise<AnalysisRunRecord> {
     // 課金が発生する前に、1日の上限を確かめる。実行を作る前の確認は読むだけで、使うのは作れたあと
+    await assertSessionNotDeleting(ctx, sessionId);
     const session = await ctx.repos.sessions.get(sessionId);
     const eventId = session?.eventId;
     if (options.usage && eventId) await options.usage.assertAvailable("analysis", eventId);

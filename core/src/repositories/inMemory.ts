@@ -18,6 +18,13 @@ export function createInMemoryRepositories(): Repositories {
   const reactionKey = (opinionId: string, voterHash: string) => `${opinionId}#${voterHash}`;
   const insights = new Map<string, InsightRecord>();
 
+  /** 条件に合うものを、多くても limit 件消す */
+  function removeWhere<T>(map: Map<string, T>, matches: (value: T, key: string) => boolean, limit: number): number {
+    const keys = [...map].filter(([key, value]) => matches(value, key)).slice(0, limit);
+    for (const [key] of keys) map.delete(key);
+    return keys.length;
+  }
+
   return {
     events: {
       async create(event) {
@@ -31,7 +38,10 @@ export function createInMemoryRepositories(): Repositories {
         return [...events.values()].map((e) => ({ ...e })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       },
       async update(event) {
-        events.set(event.id, { ...event });
+        if (events.has(event.id)) events.set(event.id, { ...event });
+      },
+      async remove(id) {
+        events.delete(id);
       },
     },
     sessions: {
@@ -50,9 +60,13 @@ export function createInMemoryRepositories(): Repositories {
       },
       async update(session) {
         const version = session.version ?? 0;
-        if ((sessions.get(session.id)?.version ?? 0) !== version) return false;
+        const current = sessions.get(session.id);
+        if (!current || (current.version ?? 0) !== version) return false;
         sessions.set(session.id, { ...session, version: version + 1 });
         return true;
+      },
+      async remove(id) {
+        sessions.delete(id);
       },
     },
     opinions: {
@@ -75,7 +89,15 @@ export function createInMemoryRepositories(): Repositories {
         return o ? { ...o } : undefined;
       },
       async update(opinion) {
-        opinions.set(opinion.id, { ...opinion });
+        if (opinions.has(opinion.id)) opinions.set(opinion.id, { ...opinion });
+      },
+      async removeBySession(sessionId, limit) {
+        const removed = [...opinions.values()].filter((o) => o.sessionId === sessionId).slice(0, limit);
+        for (const o of removed) {
+          bySubmission.delete(`${o.sessionId}#${o.submissionId}`);
+          opinions.delete(o.id);
+        }
+        return removed.length;
       },
       async listBySession(sessionId) {
         return [...opinions.values()]
@@ -109,10 +131,13 @@ export function createInMemoryRepositories(): Repositories {
       async update(run) {
         // 入力は書き換えない。保存済みの入力を引き継ぐ
         const stored = analyses.get(run.id);
-        analyses.set(run.id, structuredClone(stored ? { ...run, input: stored.input } : run));
+        if (stored) analyses.set(run.id, structuredClone({ ...run, input: stored.input }));
       },
       async replaceInput(run) {
-        analyses.set(run.id, structuredClone(run));
+        if (analyses.has(run.id)) analyses.set(run.id, structuredClone(run));
+      },
+      async remove(id) {
+        analyses.delete(id);
       },
       async listBySession(sessionId): Promise<AnalysisRunSummary[]> {
         return [...analyses.values()]
@@ -133,6 +158,10 @@ export function createInMemoryRepositories(): Repositories {
       async countSince(sessionId, since) {
         return [...(presence.get(sessionId)?.values() ?? [])].filter((at) => at >= since).length;
       },
+      async removeBySession(sessionId, limit) {
+        const devices = presence.get(sessionId);
+        return devices ? removeWhere(devices, () => true, limit) : 0;
+      },
     },
     usage: {
       async consume(scope, dayKey, limit) {
@@ -145,6 +174,11 @@ export function createInMemoryRepositories(): Repositories {
       async used(scope, dayKey) {
         return usage.get(`${scope}#${dayKey}`) ?? 0;
       },
+      async removeByDay(scope, dayKey) {
+        // 回数を1つの数で持つので、1回で消える
+        usage.delete(`${scope}#${dayKey}`);
+        return 0;
+      },
     },
     proposals: {
       async create(proposal) {
@@ -155,7 +189,10 @@ export function createInMemoryRepositories(): Repositories {
         return p ? { ...p } : undefined;
       },
       async update(proposal) {
-        proposals.set(proposal.id, { ...proposal });
+        if (proposals.has(proposal.id)) proposals.set(proposal.id, { ...proposal });
+      },
+      async removeByEvent(eventId, limit) {
+        return removeWhere(proposals, (p) => p.eventId === eventId, limit);
       },
       async listByEvent(eventId) {
         return [...proposals.values()]
@@ -176,6 +213,9 @@ export function createInMemoryRepositories(): Repositories {
       },
       async listBySession(sessionId) {
         return [...reactions.values()].filter((r) => r.sessionId === sessionId).map((r) => ({ ...r }));
+      },
+      async removeBySession(sessionId, limit) {
+        return removeWhere(reactions, (r) => r.sessionId === sessionId, limit);
       },
     },
     admins: {
@@ -207,7 +247,10 @@ export function createInMemoryRepositories(): Repositories {
         return i ? structuredClone(i) : undefined;
       },
       async update(insight) {
-        insights.set(insight.id, structuredClone(insight));
+        if (insights.has(insight.id)) insights.set(insight.id, structuredClone(insight));
+      },
+      async removeByAnalysis(analysisRunId, limit) {
+        return removeWhere(insights, (i) => i.analysisRunId === analysisRunId, limit);
       },
       async listByAnalysis(analysisRunId) {
         return [...insights.values()]

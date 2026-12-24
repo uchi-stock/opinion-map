@@ -30,7 +30,7 @@
 | `/admin/events/new` | イベントを作る。作ると、そのイベントのページへ移る。 |
 | `/admin/admins` | 管理者の追加と削除。オーナーだけ。 |
 | `/admin/events/<ID>` | イベントの名前、状態、説明。テーマの切り替えと一覧。操作のメニュー。 |
-| `/admin/events/<ID>/edit` | 名前、説明、状態の編集。 |
+| `/admin/events/<ID>/edit` | 名前、説明、状態の編集と、イベントの削除。削除すると、イベント一覧へ移る。 |
 | `/admin/events/<ID>/invite` | 招待URLのコピーとQR。 |
 | `/admin/events/<ID>/proposals` | 議題の提案の受け付けと、承認・却下・統合。 |
 | `/admin/events/<ID>/notes` | 全テーマの議論の記録。 |

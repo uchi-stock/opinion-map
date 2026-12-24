@@ -161,6 +161,24 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
         expect((await s.get("NONE"))?.data).toEqual({ version: 1 });
       });
 
+      it("exists と mustExist は、消された項目を書き戻さない", async () => {
+        const s = await fresh(kind);
+        const version = { type: "dataEquals", field: "version", value: 0, orMissing: true, mustExist: true } as const;
+        await expectConditionFailure(s.put({ pk: "GONE", data: 1 }, { type: "exists" }));
+        await expectConditionFailure(s.put({ pk: "GONE", data: {} }, version));
+        expect(await s.get("GONE")).toBeUndefined();
+        await s.put({ pk: "HERE", data: {} });
+        await s.put({ pk: "HERE", data: { n: 1 } }, { type: "exists" });
+        await s.put({ pk: "HERE", data: { version: 1 } }, version);
+        expect((await s.get("HERE"))?.data).toEqual({ version: 1 });
+      });
+
+      it("GSI は、limit の件数まで返す", async () => {
+        const s = await fresh(kind);
+        for (const sk of ["001", "002", "003"]) await s.put({ pk: `N#${sk}`, gsi1pk: "SOME", gsi1sk: sk, data: sk });
+        await expect.poll(async () => (await s.queryByGsi1("SOME", { limit: 2 })).map((i) => i.gsi1sk), { timeout: 3000 }).toEqual(["001", "002"]);
+      });
+
       it("条件付きの削除は、条件が合うときだけ消す", async () => {
         const s = await fresh(kind);
         await s.put({ pk: "D", data: { owner: "a" } });

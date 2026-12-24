@@ -113,6 +113,21 @@ describe("DynamoKvStore", () => {
     expect(sent[1].input.ExclusiveStartKey).toEqual({ pk: "a" });
   });
 
+  it("limit を指定すると、件数に届くまで読んで、そこで止める", async () => {
+    const { store, sent } = stub(() => ({ Items: [{ pk: "a" }, { pk: "b" }], LastEvaluatedKey: { pk: "b" } }));
+    expect(await store.queryByGsi1("G", { limit: 3 })).toHaveLength(3);
+    expect(sent).toHaveLength(2);
+    expect(sent[0].input.Limit).toBe(3);
+  });
+
+  it("消された項目を書き戻さない条件", async () => {
+    const { store, sent } = stub();
+    await store.put({ pk: "a", data: 1 }, { type: "exists" });
+    await store.put({ pk: "a", data: 1 }, { type: "dataEquals", field: "version", value: 1, mustExist: true });
+    expect(sent[0].input.ConditionExpression).toBe("attribute_exists(pk)");
+    expect(sent[1].input.ConditionExpression).toBe("attribute_exists(pk) AND #d.#f = :v");
+  });
+
   it("件数は、本体を読まずに数える", async () => {
     const { store, sent } = stub(() => ({ Count: 3 }));
     expect(await store.countByGsi1("G")).toBe(3);

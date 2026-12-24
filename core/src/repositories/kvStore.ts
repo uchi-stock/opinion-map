@@ -19,10 +19,15 @@ export interface KvItem {
 export type PutCondition =
   /** 同じキーの項目がなければ */
   | { type: "notExists" }
+  /** 同じキーの項目があれば（消された項目を、書き戻さないために使う） */
+  | { type: "exists" }
   /** 同じキーの項目がないか、期限（ttl）が now を過ぎていれば */
   | { type: "notExistsOrExpired"; now: number }
-  /** 既存の項目の data[field] が value と等しければ。orMissing なら、その項目が無いときも */
-  | { type: "dataEquals"; field: string; value: unknown; orMissing?: boolean };
+  /**
+   * 既存の項目の data[field] が value と等しければ。orMissing なら、その項目が無いときも。
+   * mustExist なら、同じキーの項目が無いときは、書かない
+   */
+  | { type: "dataEquals"; field: string; value: unknown; orMissing?: boolean; mustExist?: boolean };
 
 export type WriteOp =
   | { type: "put"; item: KvItem; condition?: PutCondition }
@@ -37,8 +42,8 @@ export interface KvStore {
    * 条件を満たさない書き込みがあれば、何も書かず、"conflict" を返す。
    */
   transactWrite(ops: WriteOp[]): Promise<"ok" | "conflict">;
-  /** gsi1pk が一致する項目を、gsi1sk の昇順で返す。fromSk 以上に絞れる */
-  queryByGsi1(gsi1pk: string, options?: { fromSk?: string }): Promise<KvItem[]>;
+  /** gsi1pk が一致する項目を、gsi1sk の昇順で返す。fromSk 以上に絞れる。limit を指定すると、その件数まで */
+  queryByGsi1(gsi1pk: string, options?: { fromSk?: string; limit?: number }): Promise<KvItem[]>;
   /** queryByGsi1 の件数だけ */
   countByGsi1(gsi1pk: string, options?: { fromSk?: string }): Promise<number>;
   /** 条件付きの削除。条件を満たさなければ、何もせず false を返す */
@@ -51,11 +56,23 @@ const dataField = (item: KvItem, field: string): unknown => (item.data as Record
 function conditionHolds(existing: KvItem | undefined, condition: PutCondition | undefined): boolean {
   if (!condition) return true;
   if (condition.type === "notExists") return existing === undefined;
+  if (condition.type === "exists") return existing !== undefined;
   if (condition.type === "dataEquals") {
+    if (condition.mustExist === true && existing === undefined) return false;
     const actual = existing && dataField(existing, condition.field);
     return actual === condition.value || (condition.orMissing === true && actual === undefined);
   }
   return existing === undefined || (existing.ttl !== undefined && existing.ttl < condition.now);
+}
+
+/** すでにある項目だけを上書きする。消された項目は、書き戻さない */
+export async function putIfExists(store: KvStore, item: KvItem): Promise<void> {
+  try {
+    await store.put(item, { type: "exists" });
+  } catch (error) {
+    const name = error instanceof Error ? `${error.name}:${error.message}` : "";
+    if (!name.includes("ConditionalCheckFailed")) throw error;
+  }
 }
 
 /** DynamoDB の項目の大きさの上限(400KB)。メモリ実装も同じ上限を守らせ、超える設計をテストで見つける */
@@ -107,8 +124,10 @@ export class MemoryKvStore implements KvStore {
       .sort((a, b) => (a.gsi1sk! < b.gsi1sk! ? -1 : a.gsi1sk! > b.gsi1sk! ? 1 : 0));
   }
 
-  async queryByGsi1(gsi1pk: string, options: { fromSk?: string } = {}): Promise<KvItem[]> {
-    return this.query(gsi1pk, options.fromSk).map((i) => structuredClone(i));
+  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; limit?: number } = {}): Promise<KvItem[]> {
+    return this.query(gsi1pk, options.fromSk)
+      .slice(0, options.limit)
+      .map((i) => structuredClone(i));
   }
 
   async countByGsi1(gsi1pk: string, options: { fromSk?: string } = {}): Promise<number> {

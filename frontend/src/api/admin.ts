@@ -55,6 +55,10 @@ export function createAdminApi(token: string) {
     ): Promise<EventRecord> {
       return send("PATCH", `/events/${enc(id)}`, patch);
     },
+    /** 下書きか終了のイベントを、属するものごと消す。deleted が false なら、残りはサーバーが続けて消す */
+    deleteEvent(id: string): Promise<{ deleted: boolean }> {
+      return send("DELETE", `/events/${enc(id)}`);
+    },
     async listSessions(eventId: string): Promise<SessionRecord[]> {
       return (await send<{ sessions: SessionRecord[] }>("GET", `/events/${enc(eventId)}/sessions`)).sessions;
     },

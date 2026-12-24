@@ -1,23 +1,8 @@
-import type { InsightRecord } from "../../../core/src/insights/types.ts";
-import type { AnalysisRunRecord } from "../../../core/src/analysis/types.ts";
-import type { AdminRecord, ProposalRecord, ReactionRecord, EventRecord, OpinionRecord, SessionRecord } from "../../../core/src/domain/types.ts";
 import type { Repositories } from "../../../core/src/repositories/types.ts";
+import type { Data } from "./storageData.ts";
+import { createStorageRemovals } from "./storageRemovals.ts";
 
 export const DEMO_DATA_KEY = "opinion-map-demo-data";
-
-interface Data {
-  events: EventRecord[];
-  sessions: SessionRecord[];
-  opinions: OpinionRecord[];
-  analyses: AnalysisRunRecord[];
-  admins: AdminRecord[];
-  reactions: ReactionRecord[];
-  proposals: ProposalRecord[];
-  usage: Record<string, number>;
-  /** テーマごとの、端末のハッシュと最後に見た時刻 */
-  presence: Record<string, Record<string, string>>;
-  insights: InsightRecord[];
-}
 
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -65,8 +50,11 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
 
   const byCreatedAt = <T extends { createdAt: string }>(a: T, b: T) => a.createdAt.localeCompare(b.createdAt);
 
+  const removals = createStorageRemovals(read, write);
+
   return {
     events: {
+      ...removals.events,
       async create(event) {
         const d = read();
         d.events.push(event);
@@ -85,6 +73,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     sessions: {
+      ...removals.sessions,
       async create(session) {
         const d = read();
         d.sessions.push(session);
@@ -101,13 +90,15 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       async update(session) {
         const d = read();
         const version = session.version ?? 0;
-        if ((d.sessions.find((s) => s.id === session.id)?.version ?? 0) !== version) return false;
+        const current = d.sessions.find((s) => s.id === session.id);
+        if (!current || (current.version ?? 0) !== version) return false;
         d.sessions = d.sessions.map((s) => (s.id === session.id ? { ...session, version: version + 1 } : s));
         write(d);
         return true;
       },
     },
     opinions: {
+      ...removals.opinions,
       async createIfAbsent(opinion) {
         const d = read();
         const existing = d.opinions.find(
@@ -144,6 +135,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     analyses: {
+      ...removals.analyses,
       async createIfNoActive(run) {
         const d = read();
         const active = d.analyses.find(
@@ -179,6 +171,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     presence: {
+      ...removals.presence,
       async touch(sessionId, deviceHash, at) {
         const d = read();
         d.presence[sessionId] = { ...d.presence[sessionId], [deviceHash]: at };
@@ -189,6 +182,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     usage: {
+      ...removals.usage,
       async consume(scope, dayKey, limit) {
         const d = read();
         const key = `${scope}#${dayKey}`;
@@ -203,6 +197,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     proposals: {
+      ...removals.proposals,
       async create(proposal) {
         const d = read();
         d.proposals.push(proposal);
@@ -223,6 +218,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     reactions: {
+      ...removals.reactions,
       async add(reaction) {
         const d = read();
         if (d.reactions.some((r) => r.opinionId === reaction.opinionId && r.voterHash === reaction.voterHash)) return false;
@@ -271,6 +267,7 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
     },
     insights: {
+      ...removals.insights,
       async create(insight) {
         const d = read();
         d.insights.push(insight);

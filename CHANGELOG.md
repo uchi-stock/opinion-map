@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/uchi-stock/opinion-map/compare/v1.32.0...v1.33.0) (2026-12-24)
+
+
+### Features
+
+* **frontend:** 意見のボードを30秒ごとに読み直し、ほかの人の投稿を出す ([#232](https://github.com/uchi-stock/opinion-map/issues/232)) ([40b817a](https://github.com/uchi-stock/opinion-map/commit/40b817acd82cac98f9941aaafc10b6a3e1cf0c64))
+
 # [1.32.0](https://github.com/uchi-stock/opinion-map/compare/v1.31.0...v1.32.0) (2026-11-03)
 
 

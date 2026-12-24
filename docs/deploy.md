@@ -24,6 +24,7 @@
 ## 必要な設定（GitHub の Settings → Secrets and variables → Actions）
 
 AWS のキーは必須である。オーナーのログインは、Google ログインか合言葉の、どちらかを用意する。
+キーの代わりに OIDC を使う移行の手順は、[AWSの認証をOIDCにする](deploy-aws-oidc.md)にある。
 
 | 種類 | 名前 | 用途 |
 | --- | --- | --- |

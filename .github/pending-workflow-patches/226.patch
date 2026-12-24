@@ -1,0 +1,163 @@
+diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
+index aa7ea3b..fc7cc7a 100644
+--- a/.github/workflows/cd.yml
++++ b/.github/workflows/cd.yml
+@@ -9,10 +9,12 @@ run-name: CD ${{ github.event.head_commit.message || '手動デプロイ' }}
+ #
+ # デプロイの流れ: バックエンドをバンドル → osls deploy(DynamoDB・Lambda・API Gateway・S3・CloudFront)
+ #       → 画面をビルドして S3 へ → CloudFront のキャッシュを消す → 動作を確かめる
+-# 必要な Secrets: AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY
++# AWSの認証(docs/deploy-aws-oidc.md):
++#   Variables の AWS_DEPLOY_ROLE_ARN があれば OIDC(Environment の aws を使う job だけが通る)
++#   なければ Secrets の AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY
+ # オーナーのログイン(どちらか。両方でもよい):
+ #   Googleログイン: GOOGLE_OAUTH_CLIENT_ID、OWNER_EMAILS(カンマ区切り)
+-#     SESSION_SECRET(32文字以上)は任意。なければ、AWS のシークレットキーから作る
++#     SESSION_SECRET(32文字以上)は、アクセスキーの Secrets があれば任意。なければ、そのキーから作る
+ #     GOOGLE_OAUTH_CLIENT_ID と OWNER_EMAILS は、Secrets と Variables のどちらでもよい
+ #   合言葉: ADMIN_TOKEN
+ # 任意: GEMINI_API_KEY(共通点・相違点・問いの案)、Variables の AWS_REGION(既定 ap-northeast-1)
+@@ -49,11 +51,15 @@ jobs:
+       cancel-in-progress: false
+     name: "デプロイする"
+     runs-on: ubuntu-latest
++    # AWS のロールは、この Environment を使う job だけが引き受けられる。使えるブランチは、Environment の設定で絞る
++    environment: aws
++    permissions:
++      contents: read
++      # OIDC で AWS の一時的な認証情報を取る
++      id-token: write
+     # CloudFront の初回の作成には、10分ほどかかる
+     timeout-minutes: 45
+     env:
+-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+       AWS_DEFAULT_REGION: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
+       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID || vars.GOOGLE_OAUTH_CLIENT_ID }}
+@@ -70,10 +76,13 @@ jobs:
+       - name: SESSION_SECRET がなければ、AWS のシークレットキーから作る
+         # 登録の手間を省くための既定。SESSION_SECRET を登録すれば、そちらを使う。
+         # 同じキーからは、いつも同じ値になる(セッションがデプロイで切れない)。
+-        # キーを入れ替えると値が変わり、発行済みのセッションは使えなくなる(ログインし直す)
++        # キーを入れ替えると値が変わり、発行済みのセッションは使えなくなる(ログインし直す)。
++        # OIDC の一時的なキーは毎回変わるため使わず、Secrets の長期キーから作る
++        env:
++          LONG_TERM_SECRET_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+         run: |
+-          if [ -z "$SESSION_SECRET" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ]; then
+-            derived=$(printf 'opinion-map-session-secret' | openssl dgst -sha256 -hmac "$AWS_SECRET_ACCESS_KEY" -r | cut -d' ' -f1)
++          if [ -z "$SESSION_SECRET" ] && [ -n "$LONG_TERM_SECRET_KEY" ]; then
++            derived=$(printf 'opinion-map-session-secret' | openssl dgst -sha256 -hmac "$LONG_TERM_SECRET_KEY" -r | cut -d' ' -f1)
+             echo "::add-mask::${derived}"
+             echo "SESSION_SECRET=${derived}" >> "$GITHUB_ENV"
+             echo "SESSION_SECRET が未登録のため、AWS のシークレットキーから作りました。"
+@@ -81,14 +90,28 @@ jobs:
+ 
+       - name: 必要な設定を確認する
+         # 値は出さない。足りない名前だけを出す
++        env:
++          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
++          HAS_AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
++          HAS_AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY != '' }}
+         run: |
+           problems=0
+-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+-            if [ -z "${!name}" ]; then
+-              echo "::error::Secrets に ${name} が設定されていません。"
+-              problems=1
+-            fi
+-          done
++          if [ -n "$AWS_DEPLOY_ROLE_ARN" ]; then
++            echo "AWSの認証: OIDC"
++          else
++            echo "AWSの認証: アクセスキー"
++            for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
++              has="HAS_${name}"
++              if [ "${!has}" != "true" ]; then
++                echo "::error::Secrets に ${name} が設定されていません。"
++                problems=1
++              fi
++            done
++          fi
++          if [ -n "$GOOGLE_OAUTH_CLIENT_ID" ] && [ -n "$OWNER_EMAILS" ] && [ -z "$SESSION_SECRET" ]; then
++            echo "::error::SESSION_SECRET が設定されていません。Googleログインが無効になるため、止めます。"
++            problems=1
++          fi
+           google=1
+           for name in GOOGLE_OAUTH_CLIENT_ID SESSION_SECRET OWNER_EMAILS; do
+             [ -z "${!name}" ] && google=0
+@@ -132,6 +155,22 @@ jobs:
+         working-directory: backend
+         run: npm run bundle
+ 
++      # AWSの認証は、どちらか1つだけが動く。Variables の AWS_DEPLOY_ROLE_ARN があれば OIDC
++      - name: AWSの認証(OIDC)
++        if: vars.AWS_DEPLOY_ROLE_ARN != ''
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
++          aws-region: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
++
++      - name: AWSの認証(アクセスキー。OIDCへの移行が終わったら消す)
++        if: vars.AWS_DEPLOY_ROLE_ARN == ''
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
++          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          aws-region: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
++
+       - name: 作成に失敗して残ったスタックを片付ける
+         # 初回の作成に失敗したスタックは ROLLBACK_COMPLETE で残り、そのままでは更新できない。
+         # データがまだ無い(作成に失敗した)ときだけ、消して作り直す
+diff --git a/.github/workflows/verify-analysis.yml b/.github/workflows/verify-analysis.yml
+index be1768b..923ece7 100644
+--- a/.github/workflows/verify-analysis.yml
++++ b/.github/workflows/verify-analysis.yml
+@@ -4,7 +4,7 @@ run-name: 分析基盤の動作確認 (${{ github.sha }})
+ # デプロイ済みの広聴AIのランナー(Fargate)を、サンプルの入力で1回動かして確かめる。
+ # アプリの認証は通さず、S3 と ECS を直接使う。入力は、こちらで作ったサンプル(eval/kouchou/inputs/sample.csv)だけ。
+ # 確かめること: イメージを取得できる / タスクが起動して終わる / 結果が S3 に置かれる / 未分類をアプリのコードで算出できる
+-# 必要な Secrets: AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY(デプロイと同じ)
++# AWSの認証は、デプロイと同じ(docs/deploy-aws-oidc.md)。OIDC のときは、Environment の aws が許すブランチ(main)で実行する
+ on:
+   workflow_dispatch:
+ 
+@@ -20,9 +20,12 @@ jobs:
+     name: "動かして確かめる"
+     runs-on: ubuntu-latest
+     timeout-minutes: 40
++    environment: aws
++    permissions:
++      contents: read
++      # OIDC で AWS の一時的な認証情報を取る
++      id-token: write
+     env:
+-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+       AWS_DEFAULT_REGION: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
+       STACK_NAME: opinion-map-prod
+     steps:
+@@ -31,6 +34,22 @@ jobs:
+         with:
+           node-version: "22"
+ 
++      # AWSの認証は、どちらか1つだけが動く。Variables の AWS_DEPLOY_ROLE_ARN があれば OIDC
++      - name: AWSの認証(OIDC)
++        if: vars.AWS_DEPLOY_ROLE_ARN != ''
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
++          aws-region: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
++
++      - name: AWSの認証(アクセスキー。OIDCへの移行が終わったら消す)
++        if: vars.AWS_DEPLOY_ROLE_ARN == ''
++        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
++        with:
++          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
++          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          aws-region: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
++
+       - name: スタックの出力と、ネットワークを調べる
+         run: |
+           outputs=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs" --output json)

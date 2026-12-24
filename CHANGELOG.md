@@ -1,3 +1,10 @@
+## [1.33.1](https://github.com/uchi-stock/opinion-map/compare/v1.33.0...v1.33.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **session:** テーマの更新に版を持たせ、分析が二重に始まるのを防ぐ ([#235](https://github.com/uchi-stock/opinion-map/issues/235)) ([bbfaf85](https://github.com/uchi-stock/opinion-map/commit/bbfaf85bc7dbca1a528a4194c772333f09cafb44)), closes [#207](https://github.com/uchi-stock/opinion-map/issues/207)
+
 # [1.33.0](https://github.com/uchi-stock/opinion-map/compare/v1.32.0...v1.33.0) (2026-12-24)
 
 

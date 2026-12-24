@@ -194,9 +194,13 @@ APIキーやトークンを、誤ってコミットしないための検知が�
 | `ANALYSIS_DAILY_LIMIT` | 分析を始められる回数 | 10 |
 | `INSIGHT_DAILY_LIMIT` | 案を作れる回数 | 100 |
 | `TRANSCRIPT_DAILY_LIMIT` | 話した内容から付箋の候補を作れる回数（参加者も使う） | 100 |
+| `TRANSCRIPT_DEVICE_DAILY_LIMIT` | 上の回数のうち、1つの端末が使える回数 | 20 |
 
 - GitHub の Settings → Secrets and variables → Actions → Variables に登録する。未登録なら既定を使う
 - 0 にすると、AIを止められる（すべて断る）
+- 付箋の候補の作成には、テーマごとに1分10回の上限もある（固定。設定では変えられない）
+- `TRANSCRIPT_DEVICE_DAILY_LIMIT` は、Variables に登録しても、まだ反映されない（既定の20で動く）
+  - `.github/workflows/cd.yml` への追記が済んでいないためである
 - 変更したあとは、「CD」の「Run workflow」で反映する
 - 今日の使用量は、管理画面のイベントのページ「AIの利用状況」で見られる
 

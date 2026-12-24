@@ -32,6 +32,7 @@ function dailyLimits(env: Env): Partial<DailyLimits> {
     ["analysis", limit(env["ANALYSIS_DAILY_LIMIT"])],
     ["insight", limit(env["INSIGHT_DAILY_LIMIT"])],
     ["transcript", limit(env["TRANSCRIPT_DAILY_LIMIT"])],
+    ["transcriptPerDevice", limit(env["TRANSCRIPT_DEVICE_DAILY_LIMIT"])],
   ] as const;
   return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
 }
@@ -69,6 +70,7 @@ function analysis(env: Env): Config["analysis"] {
  *   ANALYSIS_SUBNETS、ANALYSIS_SECURITY_GROUPS(後ろ2つはカンマ区切り): 広聴AIをFargateで動かす設定。
  *   すべて揃っているときだけ、分析のAPIが使える(なければ503)
  * - ANALYSIS_DAILY_LIMIT、INSIGHT_DAILY_LIMIT、TRANSCRIPT_DAILY_LIMIT: AIの利用の、イベントごと・1日あたりの上限(分析は既定10、案の生成は既定100、付箋の候補の作成は既定100。0以上の整数)
+ * - TRANSCRIPT_DEVICE_DAILY_LIMIT: 付箋の候補の作成の、端末ごと・1日あたりの上限(既定20。0以上の整数)
  * - GEMINI_API_KEY: 共通点・相違点・問いの案を作るために使う（未設定なら、そのAPIは503）
  */
 export function readConfig(env: Env): Config {

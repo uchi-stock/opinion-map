@@ -17,7 +17,11 @@ export interface SessionRepository {
   create(session: SessionRecord): Promise<void>;
   get(id: string): Promise<SessionRecord | undefined>;
   listByEvent(eventId: string): Promise<SessionRecord[]>;
-  update(session: SessionRecord): Promise<void>;
+  /**
+   * 保存されている版が session.version(無ければ 0)と同じときだけ、版を 1 増やして書く。
+   * 版が違えば、何も書かず false を返す。確認と書き込みは、不可分に行うこと
+   */
+  update(session: SessionRecord): Promise<boolean>;
 }
 
 export interface OpinionRepository {

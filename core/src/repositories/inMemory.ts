@@ -49,7 +49,10 @@ export function createInMemoryRepositories(): Repositories {
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       },
       async update(session) {
-        sessions.set(session.id, { ...session });
+        const version = session.version ?? 0;
+        if ((sessions.get(session.id)?.version ?? 0) !== version) return false;
+        sessions.set(session.id, { ...session, version: version + 1 });
+        return true;
       },
     },
     opinions: {

@@ -5,6 +5,7 @@ import {
   QueryCommand,
   TransactWriteCommand,
   type DynamoDBDocumentClient,
+  type PutCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import type { KvItem, KvStore, PutCondition, WriteOp } from "../../../core/src/repositories/kvStore.js";
 
@@ -32,9 +33,18 @@ function isConditionCancellation(error: unknown): boolean {
   return codes.includes("ConditionalCheckFailed") && codes.every((c) => c === "None" || c === "ConditionalCheckFailed");
 }
 
-function conditionParts(condition: PutCondition | undefined) {
+type ConditionParts = Pick<PutCommandInput, "ConditionExpression" | "ExpressionAttributeNames" | "ExpressionAttributeValues">;
+
+function conditionParts(condition: PutCondition | undefined): ConditionParts {
   if (!condition) return {};
   if (condition.type === "notExists") return { ConditionExpression: "attribute_not_exists(pk)" };
+  if (condition.type === "dataEquals") {
+    return {
+      ConditionExpression: condition.orMissing ? "(attribute_not_exists(#d.#f) OR #d.#f = :v)" : "#d.#f = :v",
+      ExpressionAttributeNames: { "#d": "data", "#f": condition.field },
+      ExpressionAttributeValues: { ":v": condition.value },
+    };
+  }
   // ttl は DynamoDB の予約語なので、別名を使う
   return {
     ConditionExpression: "attribute_not_exists(pk) OR #ttl < :now",
@@ -71,7 +81,13 @@ export class DynamoKvStore implements KvStore {
   }
 
   async put(item: KvItem, condition?: PutCondition): Promise<void> {
-    await this.client.send(new PutCommand({ TableName: this.table, Item: item, ...conditionParts(condition) }));
+    try {
+      await this.client.send(new PutCommand({ TableName: this.table, Item: item, ...conditionParts(condition) }));
+    } catch (error) {
+      // 条件の失敗は、メモリ実装と同じ例外にそろえる
+      if (isConditionFailure(error)) throw new Error("ConditionalCheckFailed", { cause: error });
+      throw error;
+    }
   }
 
   async transactWrite(ops: WriteOp[]): Promise<"ok" | "conflict"> {

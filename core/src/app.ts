@@ -5,6 +5,7 @@ import type { Repositories } from "./repositories/types.js";
 import type { AnalysisProvider } from "./analysis/types.js";
 import { createAnalysisService } from "./services/analysisService.js";
 import { createEventService } from "./services/eventService.js";
+import { createEventDeletionService } from "./services/eventDeletionService.js";
 import type { InsightProvider } from "./insights/types.js";
 import { createInsightService } from "./services/insightService.js";
 import { trimTrailingSlashes } from "./lib/path.js";
@@ -63,6 +64,8 @@ export interface AppOptions {
   dailyLimits?: Partial<DailyLimits>;
   now?: () => Date;
   newId?: () => string;
+  /** 経過時間の計測(ミリ秒)。イベントの削除が、時間の上限で区切るために使う。テストで差し替える */
+  clockMs?: () => number;
 }
 
 export type { OwnerLoginOptions };
@@ -88,6 +91,7 @@ export function createApp(options: AppOptions) {
     log: options.log ?? consoleLogger,
   };
   const events = createEventService(ctx);
+  const deletion = createEventDeletionService(ctx, options.clockMs);
   const sessions = createSessionService(ctx);
   const opinions = createOpinionService(ctx, options.opinionRateLimit);
   const proposals = createProposalService(ctx);
@@ -119,6 +123,7 @@ export function createApp(options: AppOptions) {
   const deps: RouteDeps = {
     ctx,
     events,
+    deletion,
     sessions,
     opinions,
     proposals,
@@ -149,7 +154,7 @@ export function createApp(options: AppOptions) {
     if (options.allowedOrigin) {
       headers["access-control-allow-origin"] = options.allowedOrigin;
       headers["access-control-allow-headers"] = "authorization, content-type";
-      headers["access-control-allow-methods"] = "GET, POST, PATCH, OPTIONS";
+      headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE, OPTIONS";
       headers["vary"] = "Origin";
     }
     return headers;
@@ -209,8 +214,15 @@ export function createApp(options: AppOptions) {
   }
 
   const timer = createTimerService(ctx, analyses);
-  /** 制限時間が過ぎたテーマを締め切り、分析を始める(定期実行から呼ぶ)。締め切ったテーマの数を返す */
-  const sweepTimers = () => timer.sweep();
+  /**
+   * 定期実行から呼ぶ。制限時間が過ぎたテーマを締め切って分析を始め、削除の途中のイベントの続きを消す。
+   * 戻り値は、締め切ったテーマの数
+   */
+  const sweepTimers = async () => {
+    const closed = await timer.sweep();
+    await deletion.sweep();
+    return closed;
+  };
 
   return { handleRequest, sweepTimers };
 }

@@ -1,5 +1,5 @@
 import type { AnalysisOpinion, AnalysisRunRecord, AnalysisRunSummary } from "../analysis/types.js";
-import type { KvItem, KvStore } from "./kvStore.js";
+import { putIfExists, type KvItem, type KvStore } from "./kvStore.js";
 import type { Repositories } from "./types.js";
 
 /** 実行中の分析のロックの期限。落ちたプロセスのロックが、いつまでも残らないようにする */
@@ -59,15 +59,15 @@ export function createDynamoAnalysisRepository(store: KvStore, nowSeconds: () =>
     return { ...rest, input: { hash: input.hash, opinionIds: "opinions" in input ? input.opinions.map((o) => o.id) : input.opinionIds } };
   };
 
-  /** 入力を分けた形で、実行の項目と chunk を、まとめて書く */
+  /** 入力を分けた形で、実行の項目と chunk を、まとめて書き直す。実行が消されていれば、何も書かない */
   async function writeWhole(run: AnalysisRunRecord): Promise<void> {
     const chunks = chunkItems(run);
     if (chunks.length > 98) throw new Error("分析の入力の投稿が多すぎて、保存できません");
-    const result = await store.transactWrite([
-      { type: "put", item: toStoredItem(run, chunks.length) },
+    // 条件は「実行があること」だけなので、conflict は、消されたあとである
+    await store.transactWrite([
+      { type: "put", item: toStoredItem(run, chunks.length), condition: { type: "exists" } },
       ...chunks.map((item) => ({ type: "put" as const, item })),
     ]);
-    if (result !== "ok") throw new Error("分析の入力を書けませんでした");
   }
 
   return {
@@ -103,17 +103,25 @@ export function createDynamoAnalysisRepository(store: KvStore, nowSeconds: () =>
     async update(run) {
       // 入力は書き換えない。保存済みの入力の形(分けた形か、以前の形)を引き継ぐ
       const stored = data<StoredRun>(await store.get(`ANALYSIS#${run.id}`));
+      // 無いのは、削除されたときだけ。書き戻さない
       if (stored) {
         const { input: _ignored, ...rest } = run;
-        await store.put(analysisItem({ ...rest, input: stored.input } as unknown as AnalysisRunRecord));
-      } else {
-        await writeWhole(run);
+        await putIfExists(store, analysisItem({ ...rest, input: stored.input } as unknown as AnalysisRunRecord));
       }
       // 終わった実行は、ロックを外す。他の実行のロックは外さない
       if (!isActive(run)) await store.delete(lockKey(run.sessionId), { field: "runId", value: run.id });
     },
     async replaceInput(run) {
       await writeWhole(run);
+    },
+    async remove(id) {
+      const stored = data<StoredRun>(await store.get(`ANALYSIS#${id}`));
+      if (!stored) return;
+      // chunk の数は実行の項目にしか無いので、実行の項目は、最後に消す
+      const chunks = "chunks" in stored.input ? stored.input.chunks : 0;
+      for (let i = 0; i < chunks; i++) await store.delete(inputChunkKey(id, i));
+      await store.delete(lockKey(stored.sessionId), { field: "runId", value: id });
+      await store.delete(`ANALYSIS#${id}`);
     },
     async listBySession(sessionId) {
       return (await store.queryByGsi1(`SESSION#${sessionId}#ANALYSES`)).map((i) => toSummary(i.data as StoredRun));

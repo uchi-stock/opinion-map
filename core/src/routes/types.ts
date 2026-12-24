@@ -4,6 +4,7 @@ import type { TranscriptService } from "../services/transcriptService.js";
 import type { createInsightService } from "../services/insightService.js";
 import type { ServiceContext } from "../services/context.js";
 import type { EventService } from "../services/eventService.js";
+import type { EventDeletionService } from "../services/eventDeletionService.js";
 import type { SessionService } from "../services/sessionService.js";
 import type { OpinionService } from "../services/opinionService.js";
 import type { ProposalService } from "../services/proposalService.js";
@@ -33,6 +34,7 @@ export interface Route {
 export interface RouteDeps {
   ctx: ServiceContext;
   events: EventService;
+  deletion: EventDeletionService;
   sessions: SessionService;
   opinions: OpinionService;
   proposals: ProposalService;

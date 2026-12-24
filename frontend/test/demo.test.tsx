@@ -142,6 +142,22 @@ describe("デモ版のAPI（ブラウザの中のバックエンド）", () => {
     expect(events.events).toHaveLength(1);
   });
 
+  it("終了したイベントは、属するものごと削除できる。保存先に何も残らない", async () => {
+    const { install, target, map } = setup();
+    const { repos, sampleSessionId } = await install();
+    const event = (await repos.events.list())[0]!;
+    const headers = { authorization: `Bearer ${DEMO_ADMIN_TOKEN}` };
+    const post = (path: string, body: unknown) => target.fetch(path, { method: "POST", headers, body: JSON.stringify(body) });
+    await post(`/api/sessions/${sampleSessionId}/analyses`, {});
+    await post(`/api/sessions/${sampleSessionId}/presence`, { deviceId: "device-000000000000000000000001" });
+    await target.fetch(`/api/events/${event.id}`, { method: "PATCH", headers, body: JSON.stringify({ status: "archived" }) });
+
+    const res = await target.fetch(`/api/events/${event.id}`, { method: "DELETE", headers });
+    expect(await res.json()).toEqual({ deleted: true });
+    const data = JSON.parse(map.get(DEMO_DATA_KEY)!) as Record<string, object>;
+    for (const [key, value] of Object.entries(data)) expect(Object.keys(value), key).toEqual([]);
+  });
+
   it("運営者のAPIは、トークンがないと401", async () => {
     const { install, target } = setup();
     await install();

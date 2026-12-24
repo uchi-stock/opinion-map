@@ -1,6 +1,6 @@
 import type { AdminRecord, ProposalRecord, ReactionRecord, EventRecord, OpinionRecord, SessionRecord } from "../domain/types.js";
 import type { InsightRecord } from "../insights/types.js";
-import type { KvItem, KvStore } from "./kvStore.js";
+import { putIfExists, type KvItem, type KvStore } from "./kvStore.js";
 import { createDynamoAnalysisRepository } from "./dynamoAnalysisRepository.js";
 import type { Repositories } from "./types.js";
 
@@ -61,6 +61,13 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
     data: i,
   });
 
+  /** 一覧の索引から、多くても limit 件を引いて消す */
+  async function removeListed(gsi1pk: string, limit: number, remove = async (item: KvItem) => void (await store.delete(item.pk))): Promise<number> {
+    const items = await store.queryByGsi1(gsi1pk, { limit });
+    await Promise.all(items.map(remove));
+    return items.length;
+  }
+
   async function listOpinions(sessionId: string, keep: (o: OpinionRecord) => boolean): Promise<OpinionRecord[]> {
     const items = await store.queryByGsi1(`SESSION#${sessionId}#OPINIONS`);
     return items.map((i) => i.data as OpinionRecord).filter(keep);
@@ -90,7 +97,14 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
       return data<OpinionRecord>(await store.get(`OPINION#${id}`));
     },
     async update(opinion) {
-      await store.put(opinionItem(opinion));
+      await putIfExists(store, opinionItem(opinion));
+    },
+    removeBySession(sessionId, limit) {
+      // 印は投稿からしか引けないので、印を先に消す
+      return removeListed(`SESSION#${sessionId}#OPINIONS`, limit, async (item) => {
+        await store.delete(submissionKey(sessionId, (item.data as OpinionRecord).submissionId));
+        await store.delete(item.pk);
+      });
     },
     listBySession: (sessionId) => listOpinions(sessionId, (o) => o.status === "active"),
     listManageableBySession: (sessionId) => listOpinions(sessionId, (o) => o.status !== "deleted"),
@@ -113,7 +127,10 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
         return (await store.queryByGsi1("EVENTS")).map((i) => i.data as EventRecord);
       },
       async update(event) {
-        await store.put(eventItem(event));
+        await putIfExists(store, eventItem(event));
+      },
+      async remove(id) {
+        await store.delete(`EVENT#${id}`);
       },
     },
     sessions: {
@@ -134,6 +151,7 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
             field: "version",
             value: version,
             orMissing: version === 0,
+            mustExist: true,
           });
           return true;
         } catch (error) {
@@ -141,6 +159,9 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
           if (name.includes("ConditionalCheckFailed")) return false;
           throw error;
         }
+      },
+      async remove(id) {
+        await store.delete(`SESSION#${id}`);
       },
     },
     opinions,
@@ -159,6 +180,7 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
       async countSince(sessionId, since) {
         return store.countByGsi1(`SESSION#${sessionId}#PRESENCE`, { fromSk: since });
       },
+      removeBySession: (sessionId, limit) => removeListed(`SESSION#${sessionId}#PRESENCE`, limit),
     },
     usage: {
       // 1回分ごとに、番号つきの印(USAGE#範囲#日#番号)を、条件付きで作る。最初に作れた番号が、その回の番号になる。
@@ -185,6 +207,7 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
       async used(scope, dayKey) {
         return store.countByGsi1(`USAGE#${scope}#${dayKey}`);
       },
+      removeByDay: (scope, dayKey, limit) => removeListed(`USAGE#${scope}#${dayKey}`, limit),
     },
     proposals: {
       async create(proposal) {
@@ -194,8 +217,9 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
         return data<ProposalRecord>(await store.get(`PROPOSAL#${id}`));
       },
       async update(proposal) {
-        await store.put(proposalItem(proposal));
+        await putIfExists(store, proposalItem(proposal));
       },
+      removeByEvent: (eventId, limit) => removeListed(`EVENT#${eventId}#PROPOSALS`, limit),
       async listByEvent(eventId) {
         return (await store.queryByGsi1(`EVENT#${eventId}#PROPOSALS`)).map((i) => i.data as ProposalRecord);
       },
@@ -217,6 +241,7 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
       async listBySession(sessionId) {
         return (await store.queryByGsi1(`SESSION#${sessionId}#REACTIONS`)).map((i) => i.data as ReactionRecord);
       },
+      removeBySession: (sessionId, limit) => removeListed(`SESSION#${sessionId}#REACTIONS`, limit),
     },
     admins: {
       async get(email) {
@@ -251,8 +276,9 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
         return data<InsightRecord>(await store.get(`INSIGHT#${id}`));
       },
       async update(insight) {
-        await store.put(insightItem(insight));
+        await putIfExists(store, insightItem(insight));
       },
+      removeByAnalysis: (analysisRunId, limit) => removeListed(`ANALYSIS#${analysisRunId}#INSIGHTS`, limit),
       async listByAnalysis(analysisRunId) {
         return (await store.queryByGsi1(`ANALYSIS#${analysisRunId}#INSIGHTS`)).map((i) => i.data as InsightRecord);
       },

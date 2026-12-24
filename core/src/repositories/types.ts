@@ -5,12 +5,16 @@ import type { AdminRecord, ProposalRecord, ReactionRecord, EventRecord, OpinionR
 /**
  * 永続化の境界。サービス層は、この型だけに依存する。
  * テストでは in-memory 実装に差し替え、本番では DynamoDB 実装を使う。
+ *
+ * update は、消された項目を書き戻さない(無ければ、何もしない)。
+ * removeBy〜 は、イベントの削除に使う。多くても limit 件を消し、消した件数を返す(limit 未満なら、残りは無い)。
  */
 export interface EventRepository {
   create(event: EventRecord): Promise<void>;
   get(id: string): Promise<EventRecord | undefined>;
   list(): Promise<EventRecord[]>;
   update(event: EventRecord): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 export interface SessionRepository {
@@ -22,6 +26,7 @@ export interface SessionRepository {
    * 版が違えば、何も書かず false を返す。確認と書き込みは、不可分に行うこと
    */
   update(session: SessionRecord): Promise<boolean>;
+  remove(id: string): Promise<void>;
 }
 
 export interface OpinionRepository {
@@ -40,6 +45,8 @@ export interface OpinionRepository {
   listManageableBySession(sessionId: string): Promise<OpinionRecord[]>;
   /** 指定の時刻以降に作られた投稿の数。状態にかかわらず数える（頻度の制限に使う） */
   countCreatedSince(sessionId: string, sinceIso: string): Promise<number>;
+  /** 状態にかかわらず、投稿と、その送信IDの印を消す */
+  removeBySession(sessionId: string, limit: number): Promise<number>;
 }
 
 export interface AnalysisRunRepository {
@@ -57,6 +64,8 @@ export interface AnalysisRunRepository {
   replaceInput(run: AnalysisRunRecord): Promise<void>;
   /** 古い順。入力の本文を持たない軽い形 */
   listBySession(sessionId: string): Promise<AnalysisRunSummary[]>;
+  /** 実行と、その入力の投稿と、実行中のロックを消す。無ければ、何もしない */
+  remove(id: string): Promise<void>;
 }
 
 export interface ReactionRepository {
@@ -66,6 +75,7 @@ export interface ReactionRepository {
   remove(opinionId: string, voterHash: string): Promise<boolean>;
   /** テーマのすべてのリアクション。数の集計に使う */
   listBySession(sessionId: string): Promise<ReactionRecord[]>;
+  removeBySession(sessionId: string, limit: number): Promise<number>;
 }
 
 /** いま見ている端末の数の目安。端末は、使い捨てのIDのハッシュだけで数える(個人は特定しない) */
@@ -74,6 +84,7 @@ export interface PresenceRepository {
   touch(sessionId: string, deviceHash: string, at: string, ttlSeconds: number): Promise<void>;
   /** since 以降に見ていた端末の数 */
   countSince(sessionId: string, since: string): Promise<number>;
+  removeBySession(sessionId: string, limit: number): Promise<number>;
 }
 
 export interface ProposalRepository {
@@ -82,6 +93,7 @@ export interface ProposalRepository {
   update(proposal: ProposalRecord): Promise<void>;
   /** 古い順 */
   listByEvent(eventId: string): Promise<ProposalRecord[]>;
+  removeByEvent(eventId: string, limit: number): Promise<number>;
 }
 
 export interface UsageRepository {
@@ -92,6 +104,7 @@ export interface UsageRepository {
   consume(scope: string, dayKey: string, limit: number): Promise<{ allowed: boolean; used: number }>;
   /** いまの利用回数(読むだけ) */
   used(scope: string, dayKey: string): Promise<number>;
+  removeByDay(scope: string, dayKey: string, limit: number): Promise<number>;
 }
 
 export interface AdminRepository {
@@ -112,6 +125,7 @@ export interface InsightRepository {
   update(insight: InsightRecord): Promise<void>;
   /** 古い順 */
   listByAnalysis(analysisRunId: string): Promise<InsightRecord[]>;
+  removeByAnalysis(analysisRunId: string, limit: number): Promise<number>;
 }
 
 export interface Repositories {

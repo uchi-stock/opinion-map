@@ -5,6 +5,7 @@ import { safeEqual } from "../lib/auth.js";
 import { sha256Hex } from "../lib/hash.js";
 import type { OpinionEdit } from "../domain/validation.js";
 import type { ServiceContext } from "./context.js";
+import { assertSessionNotDeleting } from "./deletionGuard.js";
 
 export interface PublicSession {
   id: string;
@@ -173,7 +174,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
     const session = await ctx.repos.sessions.get(sessionId);
     if (!session) throw notFound("テーマ");
     const event = await ctx.repos.events.get(session.eventId);
-    if (!event || event.status === "draft" || session.status === "draft") throw notFound("テーマ");
+    if (!event || event.deletingAt !== undefined || event.status === "draft" || session.status === "draft") throw notFound("テーマ");
     return { event, session };
   }
 
@@ -186,7 +187,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
     /** 招待URL(イベントごとに1つ)から開く画面の情報。下書きのイベントは、存在しないものとして扱う */
     async getPublicEvent(eventId: string): Promise<PublicEvent> {
       const event = await ctx.repos.events.get(eventId);
-      if (!event) throw notFound("イベント");
+      if (!event || event.deletingAt !== undefined) throw notFound("イベント");
       // 下書きは、存在を隠さず「まだ始まっていない」と伝える。名前や中身は、公開するまで返さない
       if (event.status === "draft") {
         return { id: event.id, status: "draft", name: "", description: "", currentSessionId: null, openSessionIds: null, sessions: [] };
@@ -225,7 +226,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
     /** 招待なしで、トップページに出す、公開中(active)のイベント。下書きと終了は出さない。新しい順 */
     async listPublicEvents(): Promise<PublicEventSummary[]> {
       return (await ctx.repos.events.list())
-        .filter((e) => e.status === "active")
+        .filter((e) => e.status === "active" && e.deletingAt === undefined)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
         .slice(0, MAX_PUBLIC_EVENTS)
         .map(({ id, name, description }) => ({ id, name, description }));
@@ -324,13 +325,16 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
 
     /** 投稿者による削除。テーマの状態にかかわらず、できる */
     async deleteByAuthor(id: string, editKey: string): Promise<void> {
-      await erase(await authorize(id, editKey));
+      const opinion = await authorize(id, editKey);
+      await assertSessionNotDeleting(ctx, opinion.sessionId);
+      await erase(opinion);
     },
 
     /** 運営者による、非表示・再表示・削除。削除は元に戻せない */
     async moderate(id: string, status: ModerationStatus): Promise<{ id: string; status: ModerationStatus }> {
       const opinion = await ctx.repos.opinions.get(id);
       if (!opinion || opinion.status === "deleted") throw notFound("投稿");
+      await assertSessionNotDeleting(ctx, opinion.sessionId);
       if (status === "deleted") {
         await erase(opinion);
       } else {

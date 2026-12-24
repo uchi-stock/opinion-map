@@ -32,7 +32,7 @@ export function createSummaryService(ctx: ServiceContext) {
       const session = await ctx.repos.sessions.get(sessionId);
       if (!session) throw notFound("テーマ");
       const event = await ctx.repos.events.get(session.eventId);
-      if (!event || event.status === "draft" || session.status === "draft") throw notFound("テーマ");
+      if (!event || event.deletingAt !== undefined || event.status === "draft" || session.status === "draft") throw notFound("テーマ");
       if (session.summaryPublished !== true) return { published: false };
       const runs = await ctx.repos.analyses.listBySession(sessionId);
       const run = [...runs].reverse().find((r) => r.status === "succeeded" && r.result);

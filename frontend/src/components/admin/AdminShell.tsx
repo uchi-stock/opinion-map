@@ -31,15 +31,15 @@ function TokenForm({ notice, onSubmit }: { notice: string | null; onSubmit: (tok
     <form onSubmit={handle}>
       {GOOGLE_CLIENT_ID && (
         <>
-          <p>オーナーは、Googleアカウントでログインします。</p>
+          <p>管理者は、Googleアカウントでログインします。</p>
           <GoogleLoginButton clientId={GOOGLE_CLIENT_ID} onLogin={onSubmit} />
           <hr />
           <p>管理者のトークン（合言葉）でも入れます。</p>
         </>
       )}
-      <p>運営者のトークンを入力してください。このブラウザにだけ保存されます。</p>
+      <p>管理者のトークン（合言葉）を入力してください。このブラウザにだけ保存されます。</p>
       <label htmlFor="admin-token" className="form-label fw-bold">
-        運営者のトークン
+        管理者のトークン（合言葉）
       </label>
       <input
         id="admin-token"
@@ -83,7 +83,7 @@ export function AdminShell({ title, back, children }: Props) {
 
   return (
     <main className="container py-4" style={{ maxWidth: 640 }}>
-      <nav className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 small" aria-label="運営者の画面のナビゲーション">
+      <nav className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 small" aria-label="管理画面のナビゲーション">
         {back ? (
           <a className="btn icon-btn btn-sm btn-outline-secondary" href={back.href} aria-label={back.label} title={back.label}>
             ⬅️

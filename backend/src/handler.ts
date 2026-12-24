@@ -14,10 +14,10 @@ import { createDynamoRepositories } from "../../core/src/repositories/dynamoRepo
  * Lambda のエントリポイント。AWS SDK への依存は、ここと repositories/dynamo* に閉じ込める。
  * 環境変数:
  * - TABLE_NAME: DynamoDB のテーブル名（必須）
- * - ADMIN_TOKEN: オーナーのトークン（未設定なら、運営者のAPIはすべて拒否される）
+ * - ADMIN_TOKEN: 管理者のトークン（合言葉）（未設定なら、管理者のAPIはすべて拒否される）
  * - ALLOWED_ORIGIN: CORS で許可するオリジン（API Gateway 側で設定する場合は不要）
  * - API_PREFIX: パスの先頭から取り除く部分(CloudFront が /api/* を転送する構成で、"/api")
- * - GOOGLE_CLIENT_ID、SESSION_SECRET: Googleアカウントでのオーナーのログイン。両方あるときだけ有効になる
+ * - GOOGLE_CLIENT_ID、SESSION_SECRET: Googleアカウントでの管理者のログイン。両方あるときだけ有効になる
  * - OWNER_EMAILS: 管理者の初期登録(カンマ区切り)。管理者の一覧が空のときだけ使う。
  *   以降の管理者の追加・削除は、管理画面から行う
  * - ANALYSIS_BUCKET、ANALYSIS_CLUSTER、ANALYSIS_TASK_DEFINITION、ANALYSIS_CONTAINER、

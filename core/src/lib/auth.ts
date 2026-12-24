@@ -5,7 +5,7 @@ import { safeEqual } from "./safeEqual.js";
 export { safeEqual };
 
 /**
- * 運営者の認証。環境変数の ADMIN_TOKEN と、Bearer トークンを比較する。
+ * 管理者の認証。環境変数の ADMIN_TOKEN と、Bearer トークンを比較する。
  * トークンが未設定のときは、常に拒否する（安全側に倒す）。
  * 最終的な認証方式は別のIssueで決める。ここは最小の保護である。
  */
@@ -30,7 +30,7 @@ export type Principal = { kind: "owner"; email?: string };
 export function createAuthenticator(
   ownerToken: string | undefined,
   options: {
-    /** Googleのログインで発行したセッショントークンを、オーナーとして受け付ける */
+    /** Googleのログインで発行したセッショントークンを、管理者として受け付ける */
     session?: { secret: string; isOwnerEmail: (email: string) => Promise<boolean>; now?: () => Date };
   } = {},
 ) {

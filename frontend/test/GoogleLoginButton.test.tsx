@@ -57,7 +57,7 @@ describe("GoogleLoginButton", () => {
     render(<GoogleLoginButton clientId="client-1" onLogin={onLogin} />);
     await waitFor(() => expect(g.renderButton).toHaveBeenCalled());
     g.signIn("t");
-    expect(await screen.findByRole("alert")).toHaveTextContent("運営者として登録されていません");
+    expect(await screen.findByRole("alert")).toHaveTextContent("管理者として登録されていません");
     expect(onLogin).not.toHaveBeenCalled();
   });
 

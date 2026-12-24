@@ -100,7 +100,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       pattern: /^\/events\/(?<id>[^/]+)\/notes$/,
       admin: false,
       handle: async ({ params, principal }) => {
-        // 運営者は、担当のイベントの記録を、未公開を含めてすべて見られる
+        // 管理者は、イベントの記録を、未公開を含めてすべて見られる
         const isAdmin = principal?.kind === "owner";
         return { status: 200, data: { notes: await sessions.listNotes(params["id"]!, isAdmin) } };
       },

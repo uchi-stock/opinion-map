@@ -12,7 +12,7 @@ export function AdminEventInvitePage({ eventId }: { eventId: string }) {
   );
 }
 
-/** 参加者に配る招待URL。イベントごとに1つで、テーマは運営者が切り替える */
+/** 参加者に配る招待URL。イベントごとに1つで、テーマは管理者が切り替える */
 function InviteSection({ eventId }: { eventId: string }) {
   const url = eventInviteUrl(eventId);
   return (

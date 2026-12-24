@@ -20,7 +20,7 @@ provider:
     TABLE_NAME: !Ref Table
     # CloudFront が /api/* を転送するため、先頭の /api を取り除いて処理する
     API_PREFIX: /api
-    # オーナーのログイン。GitHub の Secrets・Variables から渡す
+    # 管理者のログイン。GitHub の Secrets・Variables から渡す
     # Googleアカウントでのログイン(GOOGLE_CLIENT_ID・SESSION_SECRET・OWNER_EMAILS の3つが揃うと有効)
     GOOGLE_CLIENT_ID: ${env:GOOGLE_OAUTH_CLIENT_ID, ''}
     SESSION_SECRET: ${env:SESSION_SECRET, ''}

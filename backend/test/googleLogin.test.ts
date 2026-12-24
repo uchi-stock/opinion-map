@@ -108,7 +108,7 @@ describe("Googleの ID トークンの検証", () => {
   });
 });
 
-describe("オーナーのGoogleログイン(API)", () => {
+describe("管理者のGoogleログイン(API)", () => {
   async function setup(ownerEmails = ["Owner@Example.com"]) {
     const g = await makeGoogle();
     let now = NOW;
@@ -120,14 +120,14 @@ describe("オーナーのGoogleログイン(API)", () => {
     return { ...t, g, login, advance: (ms: number) => (now += ms) };
   }
 
-  it("許可したメールアドレスなら、セッショントークンを受け取り、オーナーとして使える", async () => {
+  it("許可したメールアドレスなら、セッショントークンを受け取り、管理者として使える", async () => {
     const { g, login, call } = await setup();
     const res = await login(await g.idToken());
     expect(res.statusCode).toBe(200);
     expect(res.json.email).toBe("owner@example.com");
     const session = { headers: { authorization: `Bearer ${res.json.token}` } };
     expect((await call("GET", "/me", session)).json).toEqual({ role: "owner", email: "owner@example.com" });
-    // オーナー専用の操作ができる
+    // 管理者専用の操作ができる
     expect((await call("POST", "/events", { ...session, body: { name: "新しいイベント" } })).statusCode).toBe(201);
   });
 
@@ -161,7 +161,7 @@ describe("オーナーのGoogleログイン(API)", () => {
     expect((await call("GET", "/me", { headers: { authorization: `Bearer ${res.json.token}` } })).statusCode).toBe(401);
   });
 
-  it("オーナーの一覧から外されたメールアドレスのセッションは、期限内でも使えない", async () => {
+  it("管理者の一覧から外されたメールアドレスのセッションは、期限内でも使えない", async () => {
     const g = await makeGoogle();
     const a = createTestApp({ ownerLogin: { googleClientId: CLIENT_ID, sessionSecret: SECRET, ownerEmails: ["owner@example.com"], fetch: g.fetchStub }, now: () => new Date(NOW) });
     const token = (await a.call("POST", "/auth/session", { headers: { authorization: `Bearer ${await g.idToken()}` } })).json.token;

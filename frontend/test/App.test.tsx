@@ -87,19 +87,19 @@ describe("トップページ", () => {
     expect(within(links[0]!).getByText("新しいイベント")).toBeInTheDocument();
     expect(within(links[0]!).getByText("二つ目")).toBeInTheDocument();
     // 招待がなくても入れるので、「URLを開いてください」だけの案内は出さない
-    expect(screen.queryByText(/運営者から共有されたURLを開いてください。$/)).toBeNull();
+    expect(screen.queryByText(/管理者から共有されたURLを開いてください。$/)).toBeNull();
   });
 
   it("公開中のイベントが無いときは、その旨と、招待URLの案内を出す", async () => {
     stubFetch((url) => (url.endsWith("/public/events") ? json({ events: [] }) : json({}, 404)));
     render(<App pathname="/" />);
-    expect(await screen.findByText(/いま公開中のイベントはありません。運営者から共有されたURLがあれば、それを開いてください/)).toBeInTheDocument();
+    expect(await screen.findByText(/いま公開中のイベントはありません。管理者から共有されたURLがあれば、それを開いてください/)).toBeInTheDocument();
   });
 
   it("一覧を読めなかったときも、トップページは壊れず、招待URLの案内を出す", async () => {
     stubFetch((url) => (url.endsWith("/public/events") ? json({ error: { code: "server_error", message: "失敗" } }, 500) : json({}, 404)));
     render(<App pathname="/" />);
-    expect(await screen.findByText("意見を投稿するには、運営者から共有されたURLを開いてください。")).toBeInTheDocument();
+    expect(await screen.findByText("意見を投稿するには、管理者から共有されたURLを開いてください。")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "サンプル" })).toBeInTheDocument();
   });
 });

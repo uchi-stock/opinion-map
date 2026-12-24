@@ -41,7 +41,7 @@ const session = (over: Partial<SessionRecord> = {}): SessionRecord => ({
   ...over,
 });
 
-/** 運営者向けAPIの代わり。状態を持ち、呼び出しを記録する */
+/** 管理者向けAPIの代わり。状態を持ち、呼び出しを記録する */
 function fakeAdminBackend(
   initial: {
     events?: EventRecord[];
@@ -122,7 +122,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("運営者のトークンの保存", () => {
+describe("管理者のトークン（合言葉）の保存", () => {
   it("保存・読み出し・削除ができる", () => {
     expect(loadAdminToken()).toBeNull();
     saveAdminToken("abc");
@@ -150,7 +150,7 @@ describe("運営者のトークンの保存", () => {
   });
 });
 
-describe("運営者の画面のルーティング", () => {
+describe("管理画面のルーティング", () => {
   it("パスから画面を決める", () => {
     expect(routeOf("/admin")).toEqual({ page: "adminEvents" });
     expect(routeOf("/admin/")).toEqual({ page: "adminEvents" });
@@ -175,7 +175,7 @@ describe("トップページへ戻るリンク", () => {
   it("トークンの入力前でも、トップページへ戻れる", () => {
     fakeAdminBackend();
     render(<AdminEventsPage />);
-    const nav = screen.getByRole("navigation", { name: "運営者の画面のナビゲーション" });
+    const nav = screen.getByRole("navigation", { name: "管理画面のナビゲーション" });
     expect(within(nav).getByRole("link", { name: "トップページ" })).toHaveAttribute("href", "/");
   });
 
@@ -183,7 +183,7 @@ describe("トップページへ戻るリンク", () => {
     saveAdminToken(TOKEN);
     fakeAdminBackend();
     render(<AdminEventPage eventId="e1" />);
-    const nav = await screen.findByRole("navigation", { name: "運営者の画面のナビゲーション" });
+    const nav = await screen.findByRole("navigation", { name: "管理画面のナビゲーション" });
     expect(within(nav).getByRole("link", { name: "トップページ" })).toHaveAttribute("href", "/");
     expect(within(nav).getByRole("link", { name: /イベント一覧/ })).toBeInTheDocument();
   });
@@ -194,9 +194,9 @@ describe("トークンの入力", () => {
     const { calls } = fakeAdminBackend();
     const user = userEvent.setup();
     render(<AdminEventsPage />);
-    expect(screen.getByLabelText("運営者のトークン")).toBeInTheDocument();
+    expect(screen.getByLabelText("管理者のトークン（合言葉）")).toBeInTheDocument();
     expect(calls).toHaveLength(0);
-    await user.type(screen.getByLabelText("運営者のトークン"), TOKEN);
+    await user.type(screen.getByLabelText("管理者のトークン（合言葉）"), TOKEN);
     await user.click(screen.getByRole("button", { name: "入力する" }));
     expect(await screen.findByText("カンファレンス")).toBeInTheDocument();
     expect(loadAdminToken()).toBe(TOKEN);
@@ -209,7 +209,7 @@ describe("トークンの入力", () => {
     render(<AdminEventsPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("トークンが正しくありません");
     expect(loadAdminToken()).toBeNull();
-    expect(screen.getByLabelText("運営者のトークン")).toBeInTheDocument();
+    expect(screen.getByLabelText("管理者のトークン（合言葉）")).toBeInTheDocument();
   });
 
   it("右上のアイコンをタップして「ログアウト」すると、入力画面に戻る", async () => {
@@ -220,7 +220,7 @@ describe("トークンの入力", () => {
     await screen.findByText("カンファレンス");
     await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }));
     await user.click(screen.getByRole("menuitem", { name: "ログアウト" }));
-    expect(screen.getByLabelText("運営者のトークン")).toBeInTheDocument();
+    expect(screen.getByLabelText("管理者のトークン（合言葉）")).toBeInTheDocument();
     expect(loadAdminToken()).toBeNull();
   });
 });
@@ -232,7 +232,7 @@ describe("アカウントのアイコン", () => {
     fakeAdminBackend({ me: { role: "owner", email: "alice@example.com" } });
     const user = userEvent.setup();
     render(<AdminEventsPage />);
-    const nav = await screen.findByRole("navigation", { name: "運営者の画面のナビゲーション" });
+    const nav = await screen.findByRole("navigation", { name: "管理画面のナビゲーション" });
     const top = within(nav).getByRole("link", { name: "トップページ" });
     const account = within(nav).getByRole("button", { name: "アカウントのメニュー" });
     // 同じ右側のまとまりで、トップページのボタンの次(右)にある。左側には、戻る・見出しだけ

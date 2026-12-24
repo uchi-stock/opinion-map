@@ -35,7 +35,7 @@ export interface PublicEvent {
   status: "draft" | "active" | "archived";
   name: string;
   description: string;
-  /** 運営者が開くテーマを選んでいるときの一覧。null なら、公開中のテーマすべてが開いている */
+  /** 管理者が開くテーマを選んでいるときの一覧。null なら、公開中のテーマすべてが開いている */
   openSessionIds: string[] | null;
   sessions: PublicSession[];
 }
@@ -107,7 +107,7 @@ export interface OpinionCandidate {
   kind: OpinionKind;
 }
 
-/** 運営者向けの投稿。非表示かどうかを含む */
+/** 管理者向けの投稿。非表示かどうかを含む */
 export interface AdminOpinion extends PublicOpinion {
   status: "active" | "hidden";
 }
@@ -223,12 +223,12 @@ export interface Insight {
   providerName: string;
   /** AIの出力。変更しない */
   ai: InsightContent;
-  /** ファシリテーターの編集。AIの出力とは別に持つ */
+  /** 管理者の編集。AIの出力とは別に持つ */
   edited?: InsightContent;
   approved: boolean;
 }
 
-/** 参加者に見せる要約。運営者が公開したものだけ(AIによる要約) */
+/** 参加者に見せる要約。管理者が公開したものだけ(AIによる要約) */
 export type PublicSummaryResponse =
   | { published: false }
   | {

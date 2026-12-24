@@ -67,7 +67,7 @@ describe("招待URLの画面", () => {
 });
 
 describe("自動更新", () => {
-  it("運営者がテーマを開閉すると、一定時間後に、画面が追従する", async () => {
+  it("管理者がテーマを開閉すると、一定時間後に、画面が追従する", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       let open = ["sb"];

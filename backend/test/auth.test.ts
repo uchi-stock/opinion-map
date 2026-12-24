@@ -19,7 +19,7 @@ describe("文字列の比較", () => {
   });
 });
 
-describe("運営者の認証", () => {
+describe("管理者の認証", () => {
   const authenticate = createAdminAuthenticator("secret");
 
   it("正しいBearerトークンだけを通す", () => {

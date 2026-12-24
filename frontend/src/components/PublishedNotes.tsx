@@ -3,7 +3,7 @@ import { listNotes } from "../api/client.ts";
 import type { NotesEntry } from "../api/types.ts";
 import { NotesView } from "./NotesView.tsx";
 
-/** 運営者が公開した、全テーマの議論の記録。公開されたものが無ければ、何も出さない */
+/** 管理者が公開した、全テーマの議論の記録。公開されたものが無ければ、何も出さない */
 export function PublishedNotes({ eventId }: { eventId: string }) {
   const [entries, setEntries] = useState<NotesEntry[]>([]);
 
@@ -27,7 +27,7 @@ export function PublishedNotes({ eventId }: { eventId: string }) {
     <section aria-label="議論の記録" className="mt-4">
       <hr />
       <h2 className="h5">議論の記録</h2>
-      <p className="small text-body-secondary">各テーマで出た結論と、次の行動です。運営者が公開したものだけを表示しています。</p>
+      <p className="small text-body-secondary">各テーマで出た結論と、次の行動です。管理者が公開したものだけを表示しています。</p>
       <NotesView entries={entries} />
     </section>
   );

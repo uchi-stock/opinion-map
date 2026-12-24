@@ -19,7 +19,7 @@ describe("いいね(API)", () => {
     return { ...t, sessionId, post, react, counts };
   }
 
-  it("付けると数が増え、一覧に出る。参加者にも運営者にも同じ数が見える", async () => {
+  it("付けると数が増え、一覧に出る。参加者にも管理者にも同じ数が見える", async () => {
     const t = await setup();
     const a = await t.post("意見A");
     const b = await t.post("意見B");

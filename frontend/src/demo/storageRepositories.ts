@@ -25,7 +25,7 @@ const emptyData = (): Data => ({ events: [], sessions: [], opinions: [], analyse
 
 /**
  * デモ版のデータ置き場。ブラウザの localStorage に保存する。
- * 毎回、保存先から読み直すので、別のタブ（運営者の画面と参加者の画面）が同じデータを共有できる。
+ * 毎回、保存先から読み直すので、別のタブ（管理画面と参加者の画面）が同じデータを共有できる。
  * 保存できない環境（プライベートブラウズなど）では、そのページの間だけ、メモリ上に持つ。
  */
 export function createStorageRepositories(storage: KeyValueStorage): Repositories {

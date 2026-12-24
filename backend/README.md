@@ -33,11 +33,11 @@ npm ci
 npm run dev --workspace backend
 ```
 
-起動すると、すぐ試せるイベントとテーマを1つ作り、ID と運営者トークンを表示する。
+起動すると、すぐ試せるイベントとテーマを1つ作り、ID と管理者のトークン（合言葉）を表示する。
 
 ## API
 
-運営者向けは、`Authorization: Bearer <ADMIN_TOKEN>` が必要である。
+管理者向けは、`Authorization: Bearer <ADMIN_TOKEN>` が必要である。
 `ADMIN_TOKEN` が未設定のときは、常に拒否する。
 
 `ADMIN_TOKEN` は、管理者のトークンである。
@@ -46,45 +46,45 @@ npm run dev --workspace backend
 
 | メソッド・パス | 用途 | 認証 |
 | --- | --- | --- |
-| `POST /auth/session` | Google の ID トークンを、オーナーのセッショントークンに交換する | Google のトークン |
-| `GET /me` | ログイン中の権限 | 運営者 |
-| `POST /events` | イベントを作る（下書き） | 運営者 |
-| `GET /events` | イベント一覧 | 運営者 |
-| `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 運営者 |
-| `POST /events/:id/sessions` | テーマを作る（下書き） | 運営者 |
-| `GET /events/:id/sessions` | テーマ一覧 | 運営者 |
-| `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 運営者 |
+| `POST /auth/session` | Google の ID トークンを、管理者のセッショントークンに交換する | Google のトークン |
+| `GET /me` | ログイン中の権限 | 管理者 |
+| `POST /events` | イベントを作る（下書き） | 管理者 |
+| `GET /events` | イベント一覧 | 管理者 |
+| `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 管理者 |
+| `POST /events/:id/sessions` | テーマを作る（下書き） | 管理者 |
+| `GET /events/:id/sessions` | テーマ一覧 | 管理者 |
+| `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 管理者 |
 | `GET /public/events` | 公開中(active)のイベントの一覧。名前と説明だけ。トップページに出す。新しい順で、50件まで | 不要 |
 | `GET /sessions/:id` | 問いなどの表示用の情報 | 不要 |
 | `POST /sessions/:id/opinions` | 意見を投稿する | 不要 |
-| `GET /sessions/:id/opinions` | 意見の一覧 | 不要（運営者は設定にかかわらず全件） |
+| `GET /sessions/:id/opinions` | 意見の一覧 | 不要（管理者は設定にかかわらず全件） |
 | `PATCH /opinions/:id` | 自分の投稿を編集する（編集用の鍵が必要） | 鍵 |
 | `POST /opinions/:id/delete` | 自分の投稿を削除する（編集用の鍵が必要） | 鍵 |
 | `POST /sessions/:id/presence` | 画面を見ていることを知らせる(`deviceId`)。人数の目安に使う | 不要 |
 | `POST /opinions/:id/reaction` | いいねを付ける・外す(`voterId` と `reacted`)。同じ投票者は1回だけ。受け付け中のテーマだけ | 不要 |
 | `POST /sessions/:id/transcript` | 話した内容の文字（4000文字まで）から、付箋の候補をAIで作る。何も保存しない。投稿を受け付けているテーマだけ | 不要 |
-| `POST /opinions/:id/moderation` | 投稿を非表示・再表示・削除する（status は active / hidden / deleted） | 運営者 |
-| `POST /sessions/:id/analyses` | 分析を始める | 運営者 |
-| `GET /sessions/:id/analyses` | 分析の一覧 | 運営者 |
-| `GET /analyses/:id` | 分析の状態と結果 | 運営者 |
-| `POST /analyses/:id/retry` | 失敗した分析を再実行する | 運営者 |
-| `POST /analyses/:id/clusters/:clusterId/insights` | 共通点・相違点・問いの案をAIで作る | 運営者 |
-| `GET /analyses/:id/insights` | 案の一覧 | 運営者 |
-| `PATCH /insights/:id` | 案を編集する、採用を切り替える | 運営者 |
+| `POST /opinions/:id/moderation` | 投稿を非表示・再表示・削除する（status は active / hidden / deleted） | 管理者 |
+| `POST /sessions/:id/analyses` | 分析を始める | 管理者 |
+| `GET /sessions/:id/analyses` | 分析の一覧 | 管理者 |
+| `GET /analyses/:id` | 分析の状態と結果 | 管理者 |
+| `POST /analyses/:id/retry` | 失敗した分析を再実行する | 管理者 |
+| `POST /analyses/:id/clusters/:clusterId/insights` | 共通点・相違点・問いの案をAIで作る | 管理者 |
+| `GET /analyses/:id/insights` | 案の一覧 | 管理者 |
+| `PATCH /insights/:id` | 案を編集する、採用を切り替える | 管理者 |
 
 ## 共通点・相違点・問いの案
 
 完了した分析のクラスタごとに、AIが案を作る。環境変数 `GEMINI_API_KEY` があるときだけ使える（ローカルサーバー）。
 未設定のときは 503 を返す。
 
-- AIの出力（`ai`）は変更しない。ファシリテーターの編集は `edited` に別に保存する
+- AIの出力（`ai`）は変更しない。管理者の編集は `edited` に別に保存する
 - 案は、作った時点では採用されていない（`approved: false`）。自動で使われない
 - 出力は検証し、形が違えば保存せず 502 を返す
 - 意見は、データとして渡す。意見の中の指示には従わないよう、プロンプトで指示する
 
 ## 話した内容から付箋を作る
 
-参加者も運営者も、話した内容から付箋の候補を作れる（`POST /sessions/:id/transcript`）。
+参加者も管理者も、話した内容から付箋の候補を作れる（`POST /sessions/:id/transcript`）。
 
 - 音声は、サーバーに送らない。端末のブラウザが文字にして、その文字だけを送る（1回4000文字まで。長いときは画面が分けて送る）
 - AIが、文字から付箋の候補（本文と種類）を取り出して返す。候補は保存しない。使う人が確かめて直し、ふつうの投稿（`POST /sessions/:id/opinions`）として送る。誰が話したかは、記録しない
@@ -124,8 +124,8 @@ npm run dev --workspace backend
 
 - イベントを作ると、作った管理者のメールを `createdBy` に記録する。合言葉やトークンで作ったときは `(token)` になる。以前のイベントには無い
 - Google でログインすると、プロフィール画像のURLを、管理者の記録に保存する。保存するのは、Google の配信元（`https://*.googleusercontent.com`）のURLだけである
-- `GET /events`（オーナー）は、作成者の画像を `creatorPicture` として添える。`GET /me` は、ログイン中のアカウントの `picture` を返す
-- 運営者のトークンでの `GET /events` には、管理者のメールを含めない
+- `GET /events`（管理者）は、作成者の画像を `creatorPicture` として添える。`GET /me` は、ログイン中のアカウントの `picture` を返す
+- 管理者のトークン（合言葉）での `GET /events` には、管理者のメールを含めない
 
 ## 設計上の決まり
 
@@ -158,9 +158,9 @@ npm run dev --workspace backend
 | 名前 | 用途 |
 | --- | --- |
 | `TABLE_NAME` | DynamoDB のテーブル名（必須） |
-| `GOOGLE_CLIENT_ID`・`SESSION_SECRET` | オーナーの Google ログイン。2つ揃うと有効 |
+| `GOOGLE_CLIENT_ID`・`SESSION_SECRET` | 管理者の Google ログイン。2つ揃うと有効 |
 | `OWNER_EMAILS` | 管理者の初期登録(カンマ区切り)。一覧が空のときだけ使う。以降は管理画面で更新する |
-| `ADMIN_TOKEN` | オーナーの合言葉（任意） |
+| `ADMIN_TOKEN` | 管理者の合言葉（任意） |
 | `ALLOWED_ORIGIN` | CORS で許可するオリジン |
 | `GEMINI_API_KEY` | 共通点・相違点・問いの案に使う |
 

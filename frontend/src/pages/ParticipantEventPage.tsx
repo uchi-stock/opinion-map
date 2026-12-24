@@ -19,7 +19,7 @@ type State =
 
 /**
  * イベントの招待URL(イベントごとに1つ)から開く画面。
- * 運営者が選んだ「いまのテーマ」に投稿できる。参加者は、すべてのテーマを選んで見られる。
+ * 管理者が選んだ「いまのテーマ」に投稿できる。参加者は、すべてのテーマを選んで見られる。
  */
 export function ParticipantEventPage({ eventId }: { eventId: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -39,7 +39,7 @@ export function ParticipantEventPage({ eventId }: { eventId: string }) {
     }
   }
 
-  // 運営者がテーマを開閉したら、数十秒以内に追従する。失敗しても、いまの表示は変えない
+  // 管理者がテーマを開閉したら、数十秒以内に追従する。失敗しても、いまの表示は変えない
   useVisiblePolling(() => {
     getPublicEvent(eventId)
       .then((event) => setState((prev) => (prev.status === "ready" ? { status: "ready", event } : prev)))
@@ -62,7 +62,7 @@ export function ParticipantEventPage({ eventId }: { eventId: string }) {
     return (
       <main className="container py-4" style={{ maxWidth: 640 }}>
         <h1 className="h4">ページが見つかりません</h1>
-        <p>URLが正しいか、運営者にご確認ください。まだ公開されていない可能性もあります。</p>
+        <p>URLが正しいか、管理者にご確認ください。まだ公開されていない可能性もあります。</p>
         <p>
           <a href={withBase("/")}>トップページへ</a>
         </p>

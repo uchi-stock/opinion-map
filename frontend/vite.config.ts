@@ -2,6 +2,25 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import getAppVersionDefine from "./getAppVersionDefine.js"; // symlink（dev-standards の共有ヘルパー）
 
+// 本番の CloudFront が付ける CSP(backend/serverless.yml の ResponseHeadersPolicy)と、同じ値。
+// E2E(vite preview)でも違反を見つけるために付ける。片方だけを変えると、test/csp.test.ts が失敗する。
+// 値を変える手順は、docs/deploy.md を参照
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://accounts.google.com/gsi/client",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+  "img-src 'self' data: https://*.googleusercontent.com",
+  "font-src 'self'",
+  "connect-src 'self' https://accounts.google.com/gsi/",
+  "frame-src https://accounts.google.com/gsi/",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+].join("; ");
+
 export default defineConfig({
   // GitHub Pages のように、サイトの途中のパスから配信するときに指定する（例: /opinion-map/）
   base: process.env["VITE_BASE"] ?? "/",
@@ -17,6 +36,13 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, ""),
       },
     },
+  },
+  preview: {
+    headers: { "Content-Security-Policy-Report-Only": CONTENT_SECURITY_POLICY },
+  },
+  build: {
+    // 小さいフォントが data: で CSS に埋め込まれると、CSP の font-src 'self' に違反する。ファイルのまま出す
+    assetsInlineLimit: (filePath) => (/\.woff2?$/.test(filePath) ? false : undefined),
   },
   test: {
     environment: "jsdom",

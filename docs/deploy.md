@@ -214,6 +214,10 @@ APIキーやトークンを、誤ってコミットしないための検知が�
 - Google Cloud コンソールの「お支払い」→「予算とアラート」で、予算とメール通知を設定する
 - 「APIとサービス」で Generative Language API の「割り当て」を開き、1日のリクエスト数の上限を下げる。こちらは、アプリの上限が破られた場合の最後の歯止めになる
 
+## Content-Security-Policy（CSP）の値を変えるとき
+
+画面には、CloudFront が CSP を付ける。いまは `Content-Security-Policy-Report-Only` で、違反しても止めない。値は2か所にある。1つは `backend/serverless.yml` の `SecurityHeadersPolicy` である。もう1つは `frontend/vite.config.ts` の `CONTENT_SECURITY_POLICY` である。変えるときは、両方を同じ値にする（`frontend/test/csp.test.ts` が一致を確かめる）。E2E は、この値を付けた画面で、違反が0件であることを確かめる。Google のログインはデモ版に出ないため、デプロイのあとに、スマホで `/admin` を開いて確かめる。`script-src` に `'unsafe-inline'` を足す、`*` を使う、といった広げ方はしない。必要になったら、理由を Issue に書いて相談する。
+
 ## 分析の仕組み（広聴AI）
 
 運営者の画面で「分析する」を押すと、分析1回ごとに、Fargate のタスクを1つ起動する。

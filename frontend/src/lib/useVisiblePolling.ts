@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 
+/** 画面の内容を、サーバーから読み直す間隔。DynamoDB の読み取りの費用を抑えるため、長めにする(短くしない) */
+export const REFRESH_INTERVAL_MS = 30_000;
+
 /**
  * 画面が見えている間だけ、一定の間隔で呼ぶ。見えなくなったら止め、見えるようになったら、すぐに1回呼ぶ。
  * iOS Safari は、裏のタブを止めるため、タイマーだけに頼らず、表示に戻った合図(visibilitychange)でも更新する。

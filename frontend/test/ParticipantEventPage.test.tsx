@@ -2,7 +2,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routeOf } from "../src/App.tsx";
-import { ParticipantEventPage, REFRESH_INTERVAL_MS } from "../src/pages/ParticipantEventPage.tsx";
+import { REFRESH_INTERVAL_MS } from "../src/lib/useVisiblePolling.ts";
+import { ParticipantEventPage } from "../src/pages/ParticipantEventPage.tsx";
 import { json, opinion, SESSION, stubFetch } from "./helpers.ts";
 
 afterEach(() => {

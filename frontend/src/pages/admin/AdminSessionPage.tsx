@@ -12,10 +12,12 @@ import { StickyBoard } from "../../components/StickyBoard.tsx";
 import { groupByClusters, groupByKind } from "../../lib/board.ts";
 import { OpinionCard } from "../../components/OpinionCard.tsx";
 import { ModerationControls } from "../../components/admin/ModerationControls.tsx";
+import { SummaryPublishToggle } from "../../components/admin/SummaryPublishToggle.tsx";
 import { SESSION_STATUS_LABELS } from "../../lib/labels.ts";
 import { withBase } from "../../lib/paths.ts";
 import { useHashFlag } from "../../lib/useHashFlag.ts";
 import { useLoad } from "../../lib/useLoad.ts";
+import { REFRESH_INTERVAL_MS, useVisiblePolling } from "../../lib/useVisiblePolling.ts";
 
 export function AdminSessionPage({ eventId, sessionId }: { eventId: string; sessionId: string }) {
   return (
@@ -152,7 +154,7 @@ function SessionContent({
   eventId: string;
   sessionId: string;
 }) {
-  const { state, reload } = useLoad(
+  const { state, reload, refresh } = useLoad(
     async () => {
       const [events, sessions, opinions, latest] = await Promise.all([
         api.listEvents(),
@@ -174,6 +176,16 @@ function SessionContent({
   const [view, setView] = useState<ContentView>("raw");
   // 「🎙️」のリンク(#record)で、話した内容から付箋を作る画面を開く
   const [recording, setRecording] = useHashFlag("record");
+  const summaryShown = view === "summary" && state.status === "ready" && state.data.latest !== null;
+
+  // ボードを出している間は、ほかの人の投稿を、自動で出す。読み取りを抑えるため、意見だけを読み直す
+  useVisiblePolling(() => {
+    if (state.status !== "ready" || managing || recording || summaryShown) return;
+    void refresh(async () => {
+      const { opinions } = await api.listOpinions(sessionId);
+      return (data) => ({ ...data, opinions });
+    });
+  }, REFRESH_INTERVAL_MS);
 
   if (state.status === "loading") return <p role="status">読み込んでいます…</p>;
   if (state.status === "error")
@@ -265,60 +277,6 @@ function ThemeMenu({ eventId, sessionId }: { eventId: string; sessionId: string 
         ))}
       </div>
     </nav>
-  );
-}
-
-/** 要約を参加者に公開するか。AIの要約なので、運営者が確認してから公開する。採用した案だけが、一緒に出る */
-function SummaryPublishToggle({
-  api,
-  session,
-  describeError,
-  onChanged,
-}: {
-  api: AdminApi;
-  session: SessionRecord;
-  describeError: (e: unknown) => string;
-  onChanged: () => Promise<void>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function change(published: boolean) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await api.updateSession(session.id, { summaryPublished: published });
-      await onChanged();
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="mb-3">
-      <div className="form-check">
-        <input
-          id="summary-published"
-          type="checkbox"
-          className="form-check-input"
-          checked={session.summaryPublished === true}
-          disabled={busy}
-          onChange={(e) => void change(e.target.checked)}
-        />
-        <label htmlFor="summary-published" className="form-check-label">
-          この要約を参加者に公開する
-        </label>
-      </div>
-      <p className="small text-body-secondary mb-0">公開すると、参加者は「要約（AI）」を見られます。案は、採用したものだけが出ます。</p>
-      {error && (
-        <div className="text-danger small" role="alert">
-          {error}
-        </div>
-      )}
-    </div>
   );
 }
 

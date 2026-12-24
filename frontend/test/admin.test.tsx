@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeOf } from "../src/App.tsx";
@@ -13,6 +13,7 @@ import { AdminEventsPage } from "../src/pages/admin/AdminEventsPage.tsx";
 import { AdminSessionPage } from "../src/pages/admin/AdminSessionPage.tsx";
 import { AdminSessionEditPage, AdminSessionNotesPage } from "../src/pages/admin/AdminSessionSubPages.tsx";
 import { clearAdminToken, loadAdminToken, saveAdminToken } from "../src/lib/adminToken.ts";
+import { REFRESH_INTERVAL_MS } from "../src/lib/useVisiblePolling.ts";
 import type { EventRecord, Proposal, SessionRecord } from "../src/api/types.ts";
 import { json, opinion, stubFetch } from "./helpers.ts";
 
@@ -730,5 +731,89 @@ describe("テーマの画面", () => {
     const { container } = render(<AdminSessionPage eventId="e1" sessionId="s1" />);
     expect(await screen.findByText(`<img src=x onerror="alert(1)">`)).toBeInTheDocument();
     expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("テーマの画面: ボードの自動更新", () => {
+  beforeEach(() => {
+    saveAdminToken(TOKEN);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  });
+
+  const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100)));
+  const listCalls = (calls: Array<{ method: string; path: string }>) =>
+    calls.filter((c) => c.method === "GET" && c.path === "/sessions/s1/opinions").length;
+
+  it("時間がたつと、意見だけを読み直し、新しい意見がボードに出る", async () => {
+    const { state, calls } = fakeAdminBackend({ opinions: [opinion("o1", "最初の意見")] });
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await screen.findByText("最初の意見");
+    const eventCalls = () => calls.filter((c) => c.path === "/events").length;
+    const before = eventCalls();
+    state.opinions = [...state.opinions, opinion("o2", "ほかの人の意見")];
+    await tick();
+    expect(screen.getByText("ほかの人の意見")).toBeInTheDocument();
+    expect(screen.getByText("投稿された意見（2件）")).toBeInTheDocument();
+    // イベントやテーマの情報は、取り直さない(読み取りを増やさない)
+    expect(eventCalls()).toBe(before);
+  });
+
+  it.each(["#manage", "#record"])("%s の画面では、読み直さない", async (hash) => {
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = class {
+      start() {}
+    };
+    const { calls } = fakeAdminBackend({ opinions: [opinion("o1", "最初の意見")] });
+    window.history.replaceState(null, "", `/${hash}`);
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await screen.findByRole("button", { name: "ボードへ戻る" });
+    const before = listCalls(calls);
+    await tick();
+    expect(listCalls(calls)).toBe(before);
+  });
+
+  it("要約を見ている間は、読み直さない", async () => {
+    const { calls, mock } = fakeAdminBackend({ opinions: [opinion("o1", "最初の意見")] });
+    const base = mock.getMockImplementation()!;
+    mock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/sessions/s1/analyses")) return json({ analyses: [{ id: "a1", status: "succeeded" }] });
+      if (url.endsWith("/analyses/a1/insights")) return json({ insights: [] });
+      if (url.endsWith("/analyses/a1")) {
+        const result = { overview: "概要", clusters: [{ id: "c1", level: 1, parentId: null, title: "まとまり", summary: "", opinionIds: ["o1"] }], unclassifiedOpinionIds: [] };
+        return json({ id: "a1", sessionId: "s1", status: "succeeded", requestedAt: at, inputCount: 1, newOpinionCount: 0, result });
+      }
+      return base(input, init);
+    });
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await user.click(await screen.findByRole("button", { name: "要約（AI）" }));
+    const before = listCalls(calls);
+    await tick();
+    expect(listCalls(calls)).toBe(before);
+  });
+
+  it("読み直しに失敗しても、表示は変わらない", async () => {
+    const { mock } = fakeAdminBackend({ opinions: [opinion("o1", "最初の意見")] });
+    const base = mock.getMockImplementation()!;
+    let fail = false;
+    let failed = 0;
+    // 失敗させるのは、意見の一覧だけ(分析などの、ほかの読み込みには影響させない)
+    mock.mockImplementation(async (input, init) => {
+      if (!fail || !String(input).endsWith("/sessions/s1/opinions")) return base(input, init);
+      failed++;
+      return json({ error: { code: "server_error", message: "読み直しの失敗" } }, 500);
+    });
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await screen.findByText("最初の意見");
+    fail = true;
+    await tick();
+    expect(failed).toBeGreaterThan(0);
+    expect(screen.getByText("投稿された意見（1件）")).toBeInTheDocument();
+    expect(screen.getByText("最初の意見")).toBeInTheDocument();
+    expect(screen.queryByText("読み直しの失敗")).toBeNull();
   });
 });

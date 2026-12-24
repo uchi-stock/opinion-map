@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, getPublicSummary, getSession, listOpinions, sendPresence } from "../api/client.ts";
+import { ApiError, getPublicSummary, getSession, sendPresence } from "../api/client.ts";
 import type { OpinionResult, PublicSession, PublicSummaryResponse } from "../api/types.ts";
 import type { ContentView } from "../components/ViewTabs.tsx";
 import type { ViewMode } from "../components/StickyBoard.tsx";
@@ -10,7 +10,7 @@ import { withBase } from "../lib/paths.ts";
 import { ComposeScreen } from "../components/participant/ComposeScreen.tsx";
 import { RecordScreen } from "../components/participant/RecordScreen.tsx";
 import { ReadingScreen } from "../components/participant/ReadingScreen.tsx";
-import type { ListState } from "../components/participant/types.ts";
+import { useOpinionList } from "../components/participant/useOpinionList.ts";
 import { TimerBadge } from "../components/TimerBadge.tsx";
 import { useHashFlag } from "../lib/useHashFlag.ts";
 
@@ -40,13 +40,20 @@ function errorMessage(e: unknown): string {
 }
 
 /**
+ * ほかの人の投稿を、定期的に読み直すか。投稿と録音の画面(inputting)では、入力の邪魔をしない。
+ * 一覧を見せないテーマでは、読み直しても表示が変わらないので、通信しない。
+ */
+function pollsList(state: SessionState, inputting: boolean): boolean {
+  return state.status === "ready" && state.session.showOpinions && !inputting;
+}
+
+/**
  * テーマの画面。embedded のときは、イベントの招待URLの画面の中に置かれる
  * (外側の main と、イベント名は、親が出す)。
  */
 export function ParticipantPage({ sessionId, embedded = false }: { sessionId: string; embedded?: boolean }) {
   const Shell = embedded ? EmbeddedShell : MainShell;
   const [sessionState, setSessionState] = useState<SessionState>({ status: "loading" });
-  const [listState, setListState] = useState<ListState>({ status: "loading" });
   // 自分の投稿の鍵。このブラウザにだけある
   const [mine, setMine] = useState<Record<string, string>>(() => loadMyOpinions());
   // ボードが基本。一覧は、自分の投稿の編集・削除に使う
@@ -59,6 +66,8 @@ export function ParticipantPage({ sessionId, embedded = false }: { sessionId: st
   // 運営者が公開した要約があるときだけ、「要約」の見方を出す
   const [summary, setSummary] = useState<PublicSummaryResponse | null>(null);
   const [view, setView] = useState<ContentView>("raw");
+  // ほかの人の投稿を、自動で出す。投稿と録音の画面では、入力の邪魔をしないよう、読み直さない
+  const { listState, loadList } = useOpinionList(sessionId, pollsList(sessionState, composing || recordingScreen));
 
   const loadSession = useCallback(async () => {
     setSessionState({ status: "loading" });
@@ -79,20 +88,11 @@ export function ParticipantPage({ sessionId, embedded = false }: { sessionId: st
     }
   }, [sessionId]);
 
-  const loadList = useCallback(async () => {
-    try {
-      setListState({ status: "ready", list: await listOpinions(sessionId) });
-    } catch (e) {
-      setListState({ status: "error", message: errorMessage(e) });
-    }
-  }, [sessionId]);
-
   useEffect(() => {
     void loadSession();
-    void loadList();
     // 要約が読めなくても、原文の閲覧と投稿は続けられる
     getPublicSummary(sessionId).then(setSummary, () => setSummary(null));
-  }, [loadSession, loadList, sessionId]);
+  }, [loadSession, sessionId]);
 
   // 開いた直後にも、1回知らせる
   useEffect(() => {

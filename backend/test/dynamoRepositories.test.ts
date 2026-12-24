@@ -86,7 +86,7 @@ describe("分析の重複実行の抑制（並行）", () => {
 });
 
 describe("投稿の一覧と数", () => {
-  it("公開中だけ、運営者向けは削除済み以外、数はすべて", async () => {
+  it("公開中だけ、管理者向けは削除済み以外、数はすべて", async () => {
     const repos = createDynamoRepositories(new MemoryKvStore());
     await repos.opinions.createIfAbsent(opinion("o1", "submission-a-000000", { createdAt: "2026-01-01T00:00:01.000Z" }));
     await repos.opinions.createIfAbsent(opinion("o2", "submission-b-000000", { status: "hidden", createdAt: "2026-01-01T00:00:02.000Z" }));

@@ -106,7 +106,7 @@ describe("参加者の画面", () => {
     await screen.findByRole("link", { name: "意見を投稿する" });
     expect(screen.queryByRole("region", { name: "投稿された意見" })).toBeNull();
     await openPost(user);
-    expect(await screen.findByText(/運営者にだけ表示されます/)).toBeInTheDocument();
+    expect(await screen.findByText(/管理者にだけ表示されます/)).toBeInTheDocument();
   });
 
   it("存在しないテーマでは、見つからない旨を表示する", async () => {

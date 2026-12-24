@@ -49,7 +49,7 @@ describe("議題の提案(OST・API)", () => {
     expect((await t.call("POST", `/events/${t.eventId}/proposals`, { body: { title: "x" } })).statusCode).toBe(400);
   });
 
-  it("承認前の提案は、既定では参加者に見せない。設定すると見せる。運営者は常にすべて見える", async () => {
+  it("承認前の提案は、既定では参加者に見せない。設定すると見せる。管理者は常にすべて見える", async () => {
     const t = await setup();
     await t.settings({ acceptingProposals: true });
     await t.propose("議題A");

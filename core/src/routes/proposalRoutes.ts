@@ -19,7 +19,7 @@ export function proposalRoutes(d: RouteDeps): Route[] {
       pattern: /^\/events\/(?<id>[^/]+)\/proposals$/,
       admin: false,
       handle: async ({ params, principal }) => {
-        // 運営者は、担当のイベントの提案を、すべて見られる
+        // 管理者は、イベントの提案を、すべて見られる
         const isAdmin = principal?.kind === "owner";
         if (isAdmin) return { status: 200, data: { accepting: true, proposals: await proposals.listForAdmin(params["id"]!) } };
         return { status: 200, data: await proposals.listForParticipant(params["id"]!) };

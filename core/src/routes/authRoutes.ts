@@ -14,7 +14,7 @@ export function authRoutes(d: RouteDeps): Route[] {
       handle: async () => ({ status: 200, data: { status: "ok" } }),
     },
     {
-      // Googleのトークンを、オーナーのセッショントークンに交換する。ログイン時の1回だけ使う
+      // Googleのトークンを、管理者のセッショントークンに交換する。ログイン時の1回だけ使う
       method: "POST",
       pattern: /^\/auth\/session$/,
       admin: false,
@@ -24,7 +24,7 @@ export function authRoutes(d: RouteDeps): Route[] {
         if (!header || !header.startsWith("Bearer ")) throw unauthorized();
         const identity = await verifyGoogle(header.slice("Bearer ".length));
         if (!(await admins.isAdmin(identity.email))) {
-          throw forbidden("not_owner", "このアカウントは、運営者として登録されていません");
+          throw forbidden("not_owner", "このアカウントは、管理者として登録されていません");
         }
         await admins.recordProfile(identity.email, identity.picture);
         const iat = Math.floor(ctx.now().getTime() / 1000);

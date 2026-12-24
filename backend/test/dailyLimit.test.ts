@@ -54,7 +54,7 @@ describe("AIの利用の1日の上限(API)", () => {
     expect((await t.analyze()).statusCode).toBe(202);
   });
 
-  it("利用状況を、運営者が確認できる。認証なしは401", async () => {
+  it("利用状況を、管理者が確認できる。認証なしは401", async () => {
     const t = await setup({ analysis: 3, insight: 5 });
     await t.analyze();
     const res = await t.usage();

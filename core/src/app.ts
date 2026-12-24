@@ -51,8 +51,8 @@ export interface AppOptions {
   insightProvider?: InsightProvider;
   opinionMaxLength?: number;
   /**
-   * Googleアカウントでのオーナーのログイン。未指定なら、POST /auth/session は使えない(503)。
-   * ownerEmails に載っているメールアドレスだけが、オーナーになれる。
+   * Googleアカウントでの管理者のログイン。未指定なら、POST /auth/session は使えない(503)。
+   * ownerEmails に載っているメールアドレスだけが、管理者になれる。
    */
   ownerLogin?: OwnerLoginOptions;
   /** テーマごとの投稿頻度の上限。未指定なら、1分に120件 */

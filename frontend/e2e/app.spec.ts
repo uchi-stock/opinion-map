@@ -75,7 +75,7 @@ test.describe("話した内容から付箋を作る", () => {
 });
 
 test.describe("管理画面", () => {
-  // デモ版は運営者トークンが入力済みになる。Google ログインの画面は、E2E の対象外(外部サービスのため)
+  // デモ版は管理者のトークン（合言葉）が入力済みになる。Google ログインの画面は、E2E の対象外(外部サービスのため)
   test("イベント一覧が表示される", async ({ page }, testInfo) => {
     await page.goto("/admin");
     await expect(page.locator("main")).toBeVisible();

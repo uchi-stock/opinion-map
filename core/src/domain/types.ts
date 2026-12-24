@@ -2,7 +2,7 @@ export type OpinionKind = "experience" | "question" | "idea";
 export type EventStatus = "draft" | "active" | "archived";
 export type SessionStatus = "draft" | "active" | "closed";
 export type SessionFormat = "talk" | "workshop" | "ost";
-/** hidden: 運営者が非表示にした（元に戻せる）。deleted: 削除した（本文は消え、戻せない） */
+/** hidden: 管理者が非表示にした（元に戻せる）。deleted: 削除した（本文は消え、戻せない） */
 export type OpinionStatus = "active" | "hidden" | "deleted";
 
 export const OPINION_KINDS: readonly OpinionKind[] = ["experience", "question", "idea"];
@@ -16,7 +16,7 @@ export interface EventRecord {
   description: string;
   status: EventStatus;
   /**
-   * いま参加者が投稿できるテーマ。招待URLがイベントごとに1つなので、運営者が切り替える。
+   * いま参加者が投稿できるテーマ。招待URLがイベントごとに1つなので、管理者が切り替える。
    * 未設定のイベントは、公開中のテーマすべてに投稿できる(従来の動き)
    */
   currentSessionId?: string;
@@ -28,7 +28,7 @@ export interface EventRecord {
   openSessionIds?: string[];
   /** 参加者が議題を提案できるか(OST)。既定は受け付けない */
   acceptingProposals?: boolean;
-  /** 承認前の提案を、参加者に見せるか。既定は見せない(運営者が確認してから見せる) */
+  /** 承認前の提案を、参加者に見せるか。既定は見せない(管理者が確認してから見せる) */
   showPendingProposals?: boolean;
   /** 作った管理者のメール。トークンで作ったときは "(token)"。以前に作ったイベントには無い */
   createdBy?: string;
@@ -67,9 +67,9 @@ export interface SessionRecord {
   showOpinionsToParticipants: boolean;
   /** 議論の記録(OST)。結論、次の行動、未解決の問い */
   notes?: SessionNotes;
-  /** 記録を参加者に見せるか。既定は見せない(運営者が確認してから公開する) */
+  /** 記録を参加者に見せるか。既定は見せない(管理者が確認してから公開する) */
   notesPublished?: boolean;
-  /** 要約(AIによる分析の結果と、採用された案)を参加者に見せるか。既定は見せない(運営者が確認してから公開する) */
+  /** 要約(AIによる分析の結果と、採用された案)を参加者に見せるか。既定は見せない(管理者が確認してから公開する) */
   summaryPublished?: boolean;
   /** 制限時間(秒)。任意。設定すると、テーマを公開中にした時点から数える */
   timerSeconds?: number;
@@ -133,8 +133,7 @@ export function toPublicOpinion(o: OpinionRecord): PublicOpinion {
   return { id: o.id, body: o.body, kind: o.kind, createdAt: o.createdAt };
 }
 
-/** イベントごとの運営者トークン。本体は保存せず、ハッシュだけを持つ */
-/** 管理者(オーナー)。Googleのメールアドレスで識別する。メールは小文字に正規化して持つ */
+/** 管理者。Googleのメールアドレスで識別する。メールは小文字に正規化して持つ */
 export interface AdminRecord {
   email: string;
   addedAt: string;

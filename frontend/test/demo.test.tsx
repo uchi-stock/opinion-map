@@ -122,7 +122,7 @@ describe("デモ版のAPI（ブラウザの中のバックエンド）", () => {
     expect(events.events).toHaveLength(1);
   });
 
-  it("運営者のAPIは、トークンがないと401", async () => {
+  it("管理者のAPIは、トークンがないと401", async () => {
     const { install, target } = setup();
     await install();
     expect((await target.fetch("/api/events")).status).toBe(401);
@@ -165,7 +165,7 @@ describe("デモ版の画面（本物の画面とバックエンドのコード�
     window.history.replaceState(null, "", "/");
   });
 
-  it("運営者の画面でイベントを作ると、そのイベントのページへ移り、一覧にも出る", async () => {
+  it("管理画面でイベントを作ると、そのイベントのページへ移り、一覧にも出る", async () => {
     await installDemoApi({ storage: window.localStorage, apiBase: "/api" });
     saveAdminToken(DEMO_ADMIN_TOKEN);
     const assign = vi.fn();
@@ -199,8 +199,8 @@ describe("デモ版のお知らせ", () => {
     render(<DemoBanner sampleSessionId="s1" onReset={() => {}} />);
     expect(screen.getByText("デモ版です。")).toBeInTheDocument();
     expect(screen.getByText(/他の人とは共有されません/)).toBeInTheDocument();
-    expect(screen.getByText(/トークンは「demo」/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "運営者の画面" })).toHaveAttribute("href", "/admin");
+    expect(screen.getByText(/管理者のトークン（合言葉）は「demo」/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "管理画面" })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("link", { name: "参加者の画面（サンプル）" })).toHaveAttribute("href", "/s/s1");
   });
 

@@ -1,7 +1,7 @@
 import type { InsightContent, PublicOpinion } from "../api/types.ts";
 import { KIND_LABELS } from "../lib/text.ts";
 
-/** 要約のビューに出す形。参加者向けの応答と、運営者向けの分析の結果の、どちらからも作れる */
+/** 要約のビューに出す形。参加者向けの応答と、管理者向けの分析の結果の、どちらからも作れる */
 export interface SummaryData {
   overview: string;
   clusters: { id: string; level: number; title: string; summary: string; opinionCount: number; opinionIds?: string[] }[];
@@ -60,7 +60,7 @@ export function SummaryView({
     <div data-testid="summary-view">
       <div className="alert alert-info small" role="note">
         {audience === "participant"
-          ? "AIによる要約です。運営者が確認して、公開した内容です。要約は参考情報で、原文を置き換えません。"
+          ? "AIによる要約です。管理者が確認して、公開した内容です。要約は参考情報で、原文を置き換えません。"
           : "AIによる要約です。参加者に公開する前に、内容を確認してください。要約は参考情報で、原文を置き換えません。"}
       </div>
       {data.newOpinionCount > 0 && (

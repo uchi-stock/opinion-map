@@ -65,7 +65,7 @@ export function createProposalService(ctx: ServiceContext) {
         throw new AppError(429, "rate_limited", "提案が集中しています。少し待ってから、もう一度送ってください");
       }
       if (all.filter((p) => p.status === "pending").length >= MAX_PENDING_PROPOSALS) {
-        throw new AppError(429, "too_many_pending", "承認待ちの提案が多すぎます。運営者の確認をお待ちください");
+        throw new AppError(429, "too_many_pending", "承認待ちの提案が多すぎます。管理者の確認をお待ちください");
       }
       const at = ctx.now().toISOString();
       const record: ProposalRecord = {

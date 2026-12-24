@@ -22,13 +22,13 @@
 | `/e/<イベントID>#record` | 話した内容から付箋を作る画面。ボードの🎙️リンクから開く。音声認識を使えるブラウザだけ。 |
 | `/s/<テーマID>` | 旧URL。ひとつのテーマの投稿と閲覧。イベントのページへのリンクがある。 |
 
-### 運営者（入口とイベント）
+### 管理者（入口とイベント）
 
 | URL | 目的 |
 | --- | --- |
 | `/admin` | イベント一覧。作成と管理者へのリンク。 |
 | `/admin/events/new` | イベントを作る。作ると、そのイベントのページへ移る。 |
-| `/admin/admins` | 管理者の追加と削除。オーナーだけ。 |
+| `/admin/admins` | 管理者の追加と削除。 |
 | `/admin/events/<ID>` | イベントの名前、状態、説明。テーマの切り替えと一覧。操作のメニュー。 |
 | `/admin/events/<ID>/edit` | 名前、説明、状態の編集。 |
 | `/admin/events/<ID>/invite` | 招待URLのコピーとQR。 |
@@ -37,7 +37,7 @@
 | `/admin/events/<ID>/usage` | AIの今日の利用状況。 |
 | `/admin/events/<ID>/sessions/new` | テーマを追加する。作ると、そのテーマのページへ移る。 |
 
-### 運営者（テーマ）
+### 管理者（テーマ）
 
 | URL | 目的 |
 | --- | --- |
@@ -55,12 +55,12 @@
 ```mermaid
 flowchart TD
   Top["トップ /"]
-  Link["招待URL（運営者が配る）"]
+  Link["招待URL（管理者が配る）"]
   Event["イベント /e/ID"]
   Wait["開始待ちの案内"]
   Legacy["旧URL /s/ID"]
   NF["ページが見つかりません"]
-  Admin["運営者の画面 /admin"]
+  Admin["管理画面 /admin"]
   Link --> Event
   Top -->|公開中のイベントを選ぶ| Event
   Event -->|テーマを選ぶ| Event
@@ -79,10 +79,10 @@ flowchart TD
 
 - 参加者は、ログインなしで使う。
 - 公開中（active）のイベントは、招待URLがなくても、トップページの一覧から入れる。下書きと終了は、一覧に出ない。
-- 不審な投稿が続くときは、運営者が、イベントのページで「すべて閉じる」を選ぶ。投稿はできなくなり、閲覧はできる。
-- イベントの画面は、30秒ごとに自動で更新する。運営者がテーマを開閉すると、追従する。
+- 不審な投稿が続くときは、管理者が、イベントのページで「すべて閉じる」を選ぶ。投稿はできなくなり、閲覧はできる。
+- イベントの画面は、30秒ごとに自動で更新する。管理者がテーマを開閉すると、追従する。
 
-## 運営者の遷移（入口とイベント）
+## 管理者の遷移（入口とイベント）
 
 <details>
 <summary>mermaidのソース</summary>
@@ -112,11 +112,11 @@ flowchart TD
 
 </details>
 
-![画面遷移（運営者の入口とイベント） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-2.png?424fa2a18eb5515cf8da51a320f2a1e8abec1bec)
+![画面遷移（管理者の入口とイベント） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-2.png?424fa2a18eb5515cf8da51a320f2a1e8abec1bec)
 
 - 下位の画面は、すべて「イベント」へ戻るリンクを持つ。
 
-## 運営者の遷移（テーマ）
+## 管理者の遷移（テーマ）
 
 <details>
 <summary>mermaidのソース</summary>
@@ -139,7 +139,7 @@ flowchart TD
 
 </details>
 
-![画面遷移（運営者のテーマ） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-3.png?3cb5a0e22731bc178c4e7aee1898cb76bde3a5bc)
+![画面遷移（管理者のテーマ） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-3.png?3cb5a0e22731bc178c4e7aee1898cb76bde3a5bc)
 
 - テーマが下書きのときは、警告に「テーマの設定を開く」を添える。公開中にすると、参加者に見える。
 - 共通の枠（アカウントのアイコン、トップページへのリンク）は、すべての管理画面にある。アイコンから、ログアウトできる。

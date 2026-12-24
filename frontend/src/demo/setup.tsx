@@ -5,7 +5,7 @@ import { DemoBanner } from "./DemoBanner.tsx";
 import { DEMO_ADMIN_TOKEN, installDemoApi } from "./installDemoApi.ts";
 import { resetDemoData } from "./storageRepositories.ts";
 
-/** デモ版の準備。バックエンドの差し替えと、運営者のトークンの入力済み、お知らせの用意をする */
+/** デモ版の準備。バックエンドの差し替えと、管理者のトークン（合言葉）の入力済み、お知らせの用意をする */
 export async function setupDemo(): Promise<{ banner: ReactNode }> {
   const { sampleSessionId } = await installDemoApi();
   saveAdminToken(DEMO_ADMIN_TOKEN);

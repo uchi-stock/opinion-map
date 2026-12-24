@@ -26,7 +26,7 @@ describe("ProposalSection", () => {
     render(<ProposalSection eventId="e1" />);
     await user.type(await screen.findByLabelText(/話したい議題/), "朝のふりかえり");
     await user.click(screen.getByRole("button", { name: "議題を提案する" }));
-    expect(await screen.findByText("提案しました。運営者が確認します。")).toBeInTheDocument();
+    expect(await screen.findByText("提案しました。管理者が確認します。")).toBeInTheDocument();
     expect(await screen.findByText("朝のふりかえり")).toBeInTheDocument();
     const post = mock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "POST");
     const sent = JSON.parse(String((post![1] as RequestInit).body));

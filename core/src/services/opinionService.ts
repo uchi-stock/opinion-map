@@ -19,7 +19,7 @@ export interface PublicSession {
   eventId: string;
   /** いま開いている(参加者が投稿できる)テーマか。未設定のイベントでは、公開中のテーマすべてが開いている */
   isOpen: boolean;
-  /** 運営者が開くテーマを選んでいるイベントで、選ばれているテーマか(古い画面との互換) */
+  /** 管理者が開くテーマを選んでいるイベントで、選ばれているテーマか(古い画面との互換) */
   isCurrent: boolean;
   /** 公開中の意見の数。イベントの画面で、場ごとの賑わいの目安に使う(イベントの公開情報だけ) */
   opinionCount?: number;
@@ -66,7 +66,7 @@ export interface PublicEventSummary {
 /** トップページに出すイベントの数の上限(新しい順) */
 export const MAX_PUBLIC_EVENTS = 50;
 
-/** 運営者が選んだ、開くテーマ。古い currentSessionId は、それ1つだけを開く指定として読む */
+/** 管理者が選んだ、開くテーマ。古い currentSessionId は、それ1つだけを開く指定として読む */
 function selectedOpenIds(event: EventRecord): string[] | undefined {
   if (event.openSessionIds !== undefined) return event.openSessionIds;
   if (event.currentSessionId !== undefined) return [event.currentSessionId];
@@ -109,10 +109,10 @@ export interface OpinionRateLimit {
 }
 export const DEFAULT_RATE_LIMIT: OpinionRateLimit = { max: 120, windowSeconds: 60 };
 
-/** 運営者が付けられる状態 */
+/** 管理者が付けられる状態 */
 export type ModerationStatus = "active" | "hidden" | "deleted";
 
-/** 運営者向けの投稿。非表示かどうかを含む */
+/** 管理者向けの投稿。非表示かどうかを含む */
 export interface AdminOpinion extends PublicOpinion {
   status: "active" | "hidden";
 }
@@ -296,7 +296,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
       return { reacted, count: counts.get(opinionId) ?? 0 };
     },
 
-    /** 運営者向けの一覧。設定にかかわらず、非表示のものも含めて返す */
+    /** 管理者向けの一覧。設定にかかわらず、非表示のものも含めて返す */
     async listForAdmin(sessionId: string): Promise<AdminOpinion[]> {
       const session = await ctx.repos.sessions.get(sessionId);
       if (!session) throw notFound("テーマ");
@@ -327,7 +327,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
       await erase(await authorize(id, editKey));
     },
 
-    /** 運営者による、非表示・再表示・削除。削除は元に戻せない */
+    /** 管理者による、非表示・再表示・削除。削除は元に戻せない */
     async moderate(id: string, status: ModerationStatus): Promise<{ id: string; status: ModerationStatus }> {
       const opinion = await ctx.repos.opinions.get(id);
       if (!opinion || opinion.status === "deleted") throw notFound("投稿");

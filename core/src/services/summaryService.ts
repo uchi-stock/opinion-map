@@ -2,7 +2,7 @@ import type { InsightContent } from "../insights/types.js";
 import { notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
 
-/** 参加者に見せる要約。運営者が公開したものだけで、AIの出力を、許可した項目だけ返す */
+/** 参加者に見せる要約。管理者が公開したものだけで、AIの出力を、許可した項目だけ返す */
 export interface PublicSummary {
   published: true;
   overview: string;
@@ -21,7 +21,7 @@ export interface PublicSummary {
   }[];
   unclassifiedCount: number;
   unclassifiedOpinionIds?: string[];
-  /** 運営者が採用した案だけ。編集があれば、編集後 */
+  /** 管理者が採用した案だけ。編集があれば、編集後 */
   insights: { clusterId: string; content: InsightContent }[];
 }
 

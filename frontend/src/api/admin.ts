@@ -25,7 +25,7 @@ export interface SessionInput {
   timerSeconds?: number;
 }
 
-/** 運営者向けのAPI。すべてのリクエストに、運営者のトークンを付ける */
+/** 管理者向けのAPI。すべてのリクエストに、管理者のトークン（合言葉）を付ける */
 export function createAdminApi(token: string) {
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   const send = <T>(method: string, path: string, body?: unknown) =>

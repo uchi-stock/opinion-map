@@ -38,14 +38,14 @@ function PublicEvents() {
   const { state } = useLoad(() => listPublicEvents(), () => "", []);
   if (state.status === "loading") return <p role="status" className="text-body-secondary">読み込んでいます…</p>;
   if (state.status === "error") {
-    return <div className="alert alert-info">意見を投稿するには、運営者から共有されたURLを開いてください。</div>;
+    return <div className="alert alert-info">意見を投稿するには、管理者から共有されたURLを開いてください。</div>;
   }
   return (
     <section aria-label="公開中のイベント" className="mb-4">
       <h2 className="h5">公開中のイベント</h2>
       {state.data.length === 0 ? (
         <div className="alert alert-info">
-          いま公開中のイベントはありません。運営者から共有されたURLがあれば、それを開いてください。
+          いま公開中のイベントはありません。管理者から共有されたURLがあれば、それを開いてください。
         </div>
       ) : (
         <>

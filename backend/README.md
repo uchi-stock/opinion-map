@@ -18,6 +18,8 @@ AWS やプロセスに依存する部分だけが、この `backend/` にある�
 `backend/src/` は、AWS やプロセスに依存する。
 
 - `handler.ts`: Lambda の入口。DynamoDB、Fargate、Gemini をつなぐ
+- `dispatch.ts`: 定期実行と HTTP のリクエストの振り分け
+- `config.ts`: 環境変数の読み取り
 - `lambdaAdapter.ts`: API Gateway HTTP API のイベントとの変換
 - `localServer.ts`: ローカル開発用のサーバー
 - `repositories/dynamoKvStore.ts`: DynamoDB の保存先

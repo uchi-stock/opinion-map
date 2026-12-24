@@ -13,14 +13,16 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  # マージ後に、拾い直し(claude-repick.yml)を起動する
+  actions: write
 
 jobs:
   ci:
     name: "CI"
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.114.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.251.0
     with:
       # reusable-ci.ymlの必須入力。上のuses:のタグと必ず一致させる
-      self_ref: v2.114.1
+      self_ref: v2.251.0
       # カバレッジの閾値は、実測(backend 約94%、frontend 約91%)に近い値から始め、80%の目標を下回らない範囲で上げていく(下げない)。
       # functions は、V8 の集計が揺れやすいので、判定の対象にしない
       # frontend と backend は npm workspaces（ルートの package-lock.json を1本だけ持つ）
@@ -220,10 +222,13 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     concurrency:
       group: merge-queue-${{ github.repository }}
       cancel-in-progress: false
     steps:
-      - uses: bamiyanapp/dev-standards/.github/actions/merge-pr@v2.114.1
+      - uses: bamiyanapp/dev-standards/.github/actions/merge-pr@v2.251.0
         with:
           github-token: ${{ secrets.BOT_TOKEN != '' && secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          # 自動着手の次のイシューへ進む
+          post-merge-workflows: claude-repick.yml

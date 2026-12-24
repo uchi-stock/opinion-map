@@ -75,6 +75,8 @@ export interface SessionRecord {
   timerSeconds?: number;
   /** 締め切りの時刻(ISO)。公開中にしたときに、timerSeconds から決まる。この時刻を過ぎると、投稿を受け付けない */
   deadlineAt?: string;
+  /** 更新のたびに 1 増える番号。同時の更新で、先の変更が消えるのを防ぐ。無い記録は 0 として扱う */
+  version?: number;
   createdAt: string;
   updatedAt: string;
 }

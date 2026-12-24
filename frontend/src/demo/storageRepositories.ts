@@ -100,8 +100,11 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
       },
       async update(session) {
         const d = read();
-        d.sessions = d.sessions.map((s) => (s.id === session.id ? session : s));
+        const version = session.version ?? 0;
+        if ((d.sessions.find((s) => s.id === session.id)?.version ?? 0) !== version) return false;
+        d.sessions = d.sessions.map((s) => (s.id === session.id ? { ...session, version: version + 1 } : s));
         write(d);
+        return true;
       },
     },
     opinions: {

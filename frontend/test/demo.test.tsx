@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventRecord, OpinionRecord } from "../../core/src/domain/types.ts";
+import type { EventRecord, OpinionRecord, SessionRecord } from "../../core/src/domain/types.ts";
 import { DemoBanner } from "../src/demo/DemoBanner.tsx";
 import { DEMO_ADMIN_TOKEN, installDemoApi } from "../src/demo/installDemoApi.ts";
 import { createStorageRepositories, DEMO_DATA_KEY, resetDemoData } from "../src/demo/storageRepositories.ts";
@@ -57,6 +57,26 @@ describe("デモ版のデータ置き場", () => {
     expect(first.created).toBe(true);
     expect(second).toMatchObject({ created: false, opinion: { id: "o1" } });
     expect(await repos.opinions.listBySession("s1")).toHaveLength(1);
+  });
+
+  it("テーマは、読んだときと版が同じときだけ更新する", async () => {
+    const { storage } = fakeStorage();
+    const repos = createStorageRepositories(storage);
+    const session: SessionRecord = {
+      id: "s1",
+      eventId: "e1",
+      title: "元の題",
+      prompt: "問い",
+      format: "talk",
+      status: "draft",
+      showOpinionsToParticipants: true,
+      createdAt: at,
+      updatedAt: at,
+    };
+    await repos.sessions.create(session);
+    expect(await repos.sessions.update({ ...session, title: "先" })).toBe(true);
+    expect(await repos.sessions.update({ ...session, title: "後" })).toBe(false);
+    expect(await repos.sessions.get("s1")).toMatchObject({ title: "先", version: 1 });
   });
 
   it("壊れた保存内容でも、例外を投げず、空として扱う", async () => {

@@ -20,7 +20,9 @@ export type PutCondition =
   /** 同じキーの項目がなければ */
   | { type: "notExists" }
   /** 同じキーの項目がないか、期限（ttl）が now を過ぎていれば */
-  | { type: "notExistsOrExpired"; now: number };
+  | { type: "notExistsOrExpired"; now: number }
+  /** 既存の項目の data[field] が value と等しければ。orMissing なら、その項目が無いときも */
+  | { type: "dataEquals"; field: string; value: unknown; orMissing?: boolean };
 
 export type WriteOp =
   | { type: "put"; item: KvItem; condition?: PutCondition }
@@ -43,14 +45,18 @@ export interface KvStore {
   delete(pk: string, ifDataEquals?: { field: string; value: unknown }): Promise<boolean>;
 }
 
+const dataField = (item: KvItem, field: string): unknown => (item.data as Record<string, unknown> | null)?.[field];
+
 /** 条件の判定。メモリ実装と、テストで共有する */
 function conditionHolds(existing: KvItem | undefined, condition: PutCondition | undefined): boolean {
   if (!condition) return true;
   if (condition.type === "notExists") return existing === undefined;
+  if (condition.type === "dataEquals") {
+    const actual = existing && dataField(existing, condition.field);
+    return actual === condition.value || (condition.orMissing === true && actual === undefined);
+  }
   return existing === undefined || (existing.ttl !== undefined && existing.ttl < condition.now);
 }
-
-const dataField = (item: KvItem, field: string): unknown => (item.data as Record<string, unknown> | null)?.[field];
 
 /** DynamoDB の項目の大きさの上限(400KB)。メモリ実装も同じ上限を守らせ、超える設計をテストで見つける */
 export const MAX_ITEM_BYTES = 400 * 1024;

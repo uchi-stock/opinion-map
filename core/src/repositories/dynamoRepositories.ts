@@ -127,7 +127,20 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
         return (await store.queryByGsi1(`EVENT#${eventId}#SESSIONS`)).map((i) => i.data as SessionRecord);
       },
       async update(session) {
-        await store.put(sessionItem(session));
+        const version = session.version ?? 0;
+        try {
+          await store.put(sessionItem({ ...session, version: version + 1 }), {
+            type: "dataEquals",
+            field: "version",
+            value: version,
+            orMissing: version === 0,
+          });
+          return true;
+        } catch (error) {
+          const name = error instanceof Error ? `${error.name}:${error.message}` : "";
+          if (name.includes("ConditionalCheckFailed")) return false;
+          throw error;
+        }
       },
     },
     opinions,

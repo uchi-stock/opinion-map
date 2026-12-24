@@ -1,9 +1,47 @@
 import type { SessionNotes, SessionRecord } from "../domain/types.js";
 import type { NotesInput, SessionInput, SessionPatch } from "../domain/validation.js";
-import { notFound } from "../lib/errors.js";
+import { conflict, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
 
+/** 更新が重なったときに、読み直してやり直す回数(最初の1回を含む) */
+const MAX_UPDATE_ATTEMPTS = 3;
+
+/** 設定の変更を当てた、新しいテーマを作る。session は書き換えない */
+function applyPatch(session: SessionRecord, patch: SessionPatch, now: Date): SessionRecord {
+  const { timerSeconds, ...rest } = patch;
+  const next: SessionRecord = { ...session, ...rest, updatedAt: now.toISOString() };
+  if (timerSeconds === null) delete next.timerSeconds;
+  else if (timerSeconds !== undefined) next.timerSeconds = timerSeconds;
+  // 公開中にした時点で、締め切りを決める。公開中でなくなれば、締め切りは消す
+  if (next.status !== "active") delete next.deadlineAt;
+  else if (session.status !== "active" || timerSeconds !== undefined) {
+    if (next.timerSeconds === undefined) delete next.deadlineAt;
+    else if (session.status !== "active" || session.deadlineAt === undefined) {
+      next.deadlineAt = new Date(now.getTime() + next.timerSeconds * 1000).toISOString();
+    }
+  }
+  return next;
+}
+
 export function createSessionService(ctx: ServiceContext) {
+  async function load(id: string): Promise<SessionRecord> {
+    const session = await ctx.repos.sessions.get(id);
+    if (!session) throw notFound("テーマ");
+    return session;
+  }
+
+  /**
+   * 読んで、変更を当てて、版が変わっていなければ書く。ほかの更新が先に入っていたら、
+   * 読み直して、同じ変更をもう一度当てる。apply は、何度呼んでもよい形にする
+   */
+  async function change(id: string, apply: (session: SessionRecord) => SessionRecord): Promise<SessionRecord> {
+    for (let attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt++) {
+      const next = apply(await load(id));
+      if (await ctx.repos.sessions.update(next)) return { ...next, version: (next.version ?? 0) + 1 };
+    }
+    throw conflict("session_changed", "ほかの操作と重なりました。もう一度お試しください");
+  }
+
   return {
     async create(eventId: string, input: SessionInput): Promise<SessionRecord> {
       const event = await ctx.repos.events.get(eventId);
@@ -31,25 +69,20 @@ export function createSessionService(ctx: ServiceContext) {
       return ctx.repos.sessions.listByEvent(eventId);
     },
 
-    async get(id: string): Promise<SessionRecord> {
-      const session = await ctx.repos.sessions.get(id);
-      if (!session) throw notFound("テーマ");
-      return session;
-    },
+    get: load,
 
-    /** 議論の記録を保存する。同時に書いたときは、後の保存が残る(更新日時で分かる) */
+    /** 議論の記録を保存する。記録を同時に書いたときは、後の保存が残る(更新日時で分かる)。設定の変更は消さない */
     async saveNotes(id: string, input: NotesInput): Promise<SessionRecord> {
-      const session = await this.get(id);
-      const at = ctx.now().toISOString();
-      const notes: SessionNotes = {
-        conclusion: input.conclusion,
-        nextActions: input.nextActions,
-        openQuestions: input.openQuestions,
-        updatedAt: at,
-      };
-      const next: SessionRecord = { ...session, notes, notesPublished: input.published, updatedAt: at };
-      await ctx.repos.sessions.update(next);
-      return next;
+      return change(id, (session) => {
+        const at = ctx.now().toISOString();
+        const notes: SessionNotes = {
+          conclusion: input.conclusion,
+          nextActions: input.nextActions,
+          openQuestions: input.openQuestions,
+          updatedAt: at,
+        };
+        return { ...session, notes, notesPublished: input.published, updatedAt: at };
+      });
     },
 
     /**
@@ -68,22 +101,7 @@ export function createSessionService(ctx: ServiceContext) {
     },
 
     async update(id: string, patch: SessionPatch): Promise<SessionRecord> {
-      const session = await this.get(id);
-      const { timerSeconds, ...rest } = patch;
-      const now = ctx.now();
-      const next: SessionRecord = { ...session, ...rest, updatedAt: now.toISOString() };
-      if (timerSeconds === null) delete next.timerSeconds;
-      else if (timerSeconds !== undefined) next.timerSeconds = timerSeconds;
-      // 公開中にした時点で、締め切りを決める。公開中でなくなれば、締め切りは消す
-      if (next.status !== "active") delete next.deadlineAt;
-      else if (session.status !== "active" || timerSeconds !== undefined) {
-        if (next.timerSeconds === undefined) delete next.deadlineAt;
-        else if (session.status !== "active" || session.deadlineAt === undefined) {
-          next.deadlineAt = new Date(now.getTime() + next.timerSeconds * 1000).toISOString();
-        }
-      }
-      await ctx.repos.sessions.update(next);
-      return next;
+      return change(id, (session) => applyPatch(session, patch, ctx.now()));
     },
   };
 }

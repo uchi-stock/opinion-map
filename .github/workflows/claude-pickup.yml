@@ -1,0 +1,26 @@
+# ラベル ready-for-auto を付けたイシューへ、Claudeが自動で着手し、PRまで作る(#228)。
+# 条件と上限は共通版が見る。詳細は dev-standards/docs/claude-auto-pickup.md
+name: Claude Pickup
+
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が管理者に絞る
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: write
+
+jobs:
+  pickup:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.251.0
+    with:
+      model: claude-sonnet-5-6
+      node_version: "22"
+      setup_command: npm ci
+      check_tools: Bash(npm run test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npm run lint:complexity:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

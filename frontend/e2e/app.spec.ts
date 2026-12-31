@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { captureScreenshot } from "./screenshot.ts";
 
 // 画面の横幅を超えてはみ出していないこと(iPhone で崩れていないこと)
@@ -6,6 +6,14 @@ async function expectNoHorizontalOverflow(page: import("@playwright/test").Page)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+// ヘッダーが付いていないと、違反が 0 件でも意味が無いので、付いていることを確かめる
+test("画面に、CSP(Report-Only)のヘッダーが付く", async ({ page }) => {
+  for (const path of ["/", "/admin"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["content-security-policy-report-only"]).toContain("default-src 'self'");
+  }
+});
 
 test.describe("トップページ", () => {
   test("サンプルのボードが表示される", async ({ page }, testInfo) => {

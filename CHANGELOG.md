@@ -1,3 +1,10 @@
+# [1.35.0](https://github.com/uchi-stock/opinion-map/compare/v1.34.0...v1.35.0) (2026-12-31)
+
+
+### Features
+
+* 画面に Content-Security-Policy を Report-Only で付ける ([868166a](https://github.com/uchi-stock/opinion-map/commit/868166a9b7bf80bc8f72def408ce3480a29c2bc9))
+
 # [1.34.0](https://github.com/uchi-stock/opinion-map/compare/v1.33.1...v1.34.0) (2026-12-24)
 
 

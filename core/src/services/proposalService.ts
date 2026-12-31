@@ -3,6 +3,7 @@ import { PROMPT_MAX_LENGTH, charLength, type ProposalDecision, type ProposalInpu
 import { AppError, forbidden, notFound } from "../lib/errors.js";
 import { sha256Hex } from "../lib/hash.js";
 import type { ServiceContext } from "./context.js";
+import { assertNotDeleting } from "./deletionGuard.js";
 
 /** 提案に付く、いいねの数を含めた形 */
 export interface ProposalView {
@@ -21,18 +22,18 @@ export const MAX_PENDING_PROPOSALS = 100;
 export const PROPOSAL_RATE = { max: 30, windowSeconds: 60 };
 
 /** 提案へのいいねは、投稿へのいいねと同じ保存先を使う。提案の集まりを、イベントごとの範囲で示す */
-const reactionScope = (eventId: string) => `event:${eventId}`;
+export const proposalReactionScope = (eventId: string) => `event:${eventId}`;
 
 export function createProposalService(ctx: ServiceContext) {
   async function loadEvent(eventId: string, { forParticipant }: { forParticipant: boolean }): Promise<EventRecord> {
     const event = await ctx.repos.events.get(eventId);
-    if (!event || (forParticipant && event.status === "draft")) throw notFound("イベント");
+    if (!event || (forParticipant && (event.status === "draft" || event.deletingAt !== undefined))) throw notFound("イベント");
     return event;
   }
 
   async function views(event: EventRecord, list: ProposalRecord[]): Promise<ProposalView[]> {
     const counts = new Map<string, number>();
-    for (const r of await ctx.repos.reactions.listBySession(reactionScope(event.id))) {
+    for (const r of await ctx.repos.reactions.listBySession(proposalReactionScope(event.id))) {
       counts.set(r.opinionId, (counts.get(r.opinionId) ?? 0) + 1);
     }
     return list.map((p) => ({
@@ -103,7 +104,7 @@ export function createProposalService(ctx: ServiceContext) {
       const voterHash = await sha256Hex(voterId);
       if (reacted) {
         await ctx.repos.reactions.add({
-          sessionId: reactionScope(event.id),
+          sessionId: proposalReactionScope(event.id),
           opinionId: proposalId,
           voterHash,
           createdAt: ctx.now().toISOString(),
@@ -111,7 +112,7 @@ export function createProposalService(ctx: ServiceContext) {
       } else {
         await ctx.repos.reactions.remove(proposalId, voterHash);
       }
-      const count = (await ctx.repos.reactions.listBySession(reactionScope(event.id))).filter((r) => r.opinionId === proposalId).length;
+      const count = (await ctx.repos.reactions.listBySession(proposalReactionScope(event.id))).filter((r) => r.opinionId === proposalId).length;
       return { reacted, count };
     },
 
@@ -123,6 +124,7 @@ export function createProposalService(ctx: ServiceContext) {
       const proposal = await ctx.repos.proposals.get(proposalId);
       if (!proposal) throw notFound("提案");
       const event = await loadEvent(proposal.eventId, { forParticipant: false });
+      assertNotDeleting(event);
       if (proposal.status !== "pending") {
         throw new AppError(409, "already_decided", "この提案は、すでに判断済みです");
       }

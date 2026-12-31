@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { captureScreenshot } from "./screenshot.ts";
 
 // 画面の横幅を超えてはみ出していないこと(iPhone で崩れていないこと)
@@ -6,6 +6,14 @@ async function expectNoHorizontalOverflow(page: import("@playwright/test").Page)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+// ヘッダーが付いていないと、違反が 0 件でも意味が無いので、付いていることを確かめる
+test("画面に、CSP(Report-Only)のヘッダーが付く", async ({ page }) => {
+  for (const path of ["/", "/admin"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["content-security-policy-report-only"]).toContain("default-src 'self'");
+  }
+});
 
 test.describe("トップページ", () => {
   test("サンプルのボードが表示される", async ({ page }, testInfo) => {
@@ -121,5 +129,24 @@ test.describe("管理画面", () => {
     await expect(page.getByRole("button", { name: "ボードへ戻る" })).toBeVisible();
     await page.getByRole("button", { name: "ボードへ戻る" }).click();
     await expect(page.getByTestId("sticky-note").first()).toBeVisible();
+  });
+
+  test("下書きのイベントは、イベント名を入力して削除できる", async ({ page }, testInfo) => {
+    await page.goto("/admin/events/new");
+    await page.getByLabel("イベント名").fill("削除するイベント");
+    await page.getByRole("button", { name: "作る" }).click();
+    // 作ったあとは、イベントのページに移る。下書きは、そのまま削除できる
+    await page.waitForURL((url) => !url.pathname.endsWith("/new"));
+    await page.goto(`${new URL(page.url()).pathname}/edit`);
+    const section = page.getByRole("region", { name: "イベントの削除" });
+    const remove = section.getByRole("button", { name: "このイベントを削除する" });
+    await expect(remove).toBeDisabled();
+    await section.getByRole("textbox").fill("削除するイベント");
+    await expectNoHorizontalOverflow(page);
+    await captureScreenshot(page, testInfo, `admin-event-delete-${testInfo.project.name}`, `イベントの削除(${testInfo.project.name})`);
+    await remove.click();
+    await page.waitForURL((url) => url.pathname.endsWith("/admin"));
+    await expect(page.getByRole("region", { name: "イベント一覧" }).getByRole("link").first()).toBeVisible();
+    await expect(page.getByText("削除するイベント")).toHaveCount(0);
   });
 });

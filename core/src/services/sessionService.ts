@@ -2,6 +2,7 @@ import type { SessionNotes, SessionRecord } from "../domain/types.js";
 import type { NotesInput, SessionInput, SessionPatch } from "../domain/validation.js";
 import { conflict, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
+import { assertNotDeleting, assertSessionNotDeleting } from "./deletionGuard.js";
 
 /** 更新が重なったときに、読み直してやり直す回数(最初の1回を含む) */
 const MAX_UPDATE_ATTEMPTS = 3;
@@ -36,6 +37,7 @@ export function createSessionService(ctx: ServiceContext) {
    */
   async function change(id: string, apply: (session: SessionRecord) => SessionRecord): Promise<SessionRecord> {
     for (let attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt++) {
+      await assertSessionNotDeleting(ctx, id);
       const next = apply(await load(id));
       if (await ctx.repos.sessions.update(next)) return { ...next, version: (next.version ?? 0) + 1 };
     }
@@ -46,6 +48,7 @@ export function createSessionService(ctx: ServiceContext) {
     async create(eventId: string, input: SessionInput): Promise<SessionRecord> {
       const event = await ctx.repos.events.get(eventId);
       if (!event) throw notFound("イベント");
+      assertNotDeleting(event);
       const at = ctx.now().toISOString();
       const session: SessionRecord = {
         id: ctx.newId(),
@@ -93,7 +96,7 @@ export function createSessionService(ctx: ServiceContext) {
       { sessionId: string; title: string; published: boolean; notes: SessionNotes }[]
     > {
       const event = await ctx.repos.events.get(eventId);
-      if (!event || (!forAdmin && event.status === "draft")) throw notFound("イベント");
+      if (!event || (!forAdmin && (event.status === "draft" || event.deletingAt !== undefined))) throw notFound("イベント");
       const sessions = await ctx.repos.sessions.listByEvent(eventId);
       return sessions
         .filter((s) => s.notes !== undefined && (forAdmin || (s.notesPublished === true && s.status !== "draft")))

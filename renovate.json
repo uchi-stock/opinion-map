@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "github>bamiyanapp/dev-standards"
+  ],
   "semanticCommits": "enabled",
   "timezone": "Asia/Tokyo",
   "minimumReleaseAge": "3 days",
@@ -10,14 +12,22 @@
   },
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 6am on monday"]
+    "schedule": [
+      "before 6am on monday"
+    ]
   },
   "packageRules": [
     {
       "description": "スマホで確認しやすいよう、minor と patch の更新は、週に1回、1つのPRにまとめる。major は別のPRにする",
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "minor and patch updates",
-      "schedule": ["before 6am on monday"]
+      "schedule": [
+        "before 6am on monday"
+      ]
     }
-  ]
+  ],
+  "description": "dev-standardsの共有プリセット（minimumReleaseAge・stylelintのグループ化・dev-standards束ね等）を継承する（opinion-map#225）。timezone・lockFileMaintenanceの曜日・minorとpatchの週次まとめは、このリポジトリ固有の設定として残す"
 }

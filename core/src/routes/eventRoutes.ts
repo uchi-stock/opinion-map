@@ -3,7 +3,7 @@ import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseS
 
 /** eventRoutes: このグループのAPIの定義 */
 export function eventRoutes(d: RouteDeps): Route[] {
-  const { ctx, events, sessions, opinions, summaries, usage, admins } = d;
+  const { ctx, events, deletion, sessions, opinions, summaries, usage, admins } = d;
   return [
     {
       method: "POST",
@@ -37,6 +37,16 @@ export function eventRoutes(d: RouteDeps): Route[] {
         status: 200,
         data: await events.update(params["id"]!, parseEventPatch(body)),
       }),
+    },
+    {
+      // 消し切れなければ 202。残りは定期実行が消す
+      method: "DELETE",
+      pattern: /^\/events\/(?<id>[^/]+)$/,
+      admin: true,
+      handle: async ({ params }) => {
+        const result = await deletion.remove(params["id"]!);
+        return { status: result.deleted ? 200 : 202, data: result };
+      },
     },
     {
       method: "POST",

@@ -32,6 +32,11 @@ export interface EventRecord {
   showPendingProposals?: boolean;
   /** 作った管理者のメール。トークンで作ったときは "(token)"。以前に作ったイベントには無い */
   createdBy?: string;
+  /**
+   * 削除を始めた時刻。これがあるイベントは、参加者には存在しないものとして扱い、変更も受け付けない。
+   * 子の項目をすべて消したあとで、イベントの項目も消える
+   */
+  deletingAt?: string;
   createdAt: string;
   updatedAt: string;
 }

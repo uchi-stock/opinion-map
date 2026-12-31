@@ -3,6 +3,7 @@ import { AppError } from "../lib/errors.js";
 import type { InsightContent, InsightProvider, InsightRecord } from "../insights/types.js";
 import { validateInsightContent } from "../insights/validation.js";
 import type { ServiceContext } from "./context.js";
+import { assertSessionNotDeleting } from "./deletionGuard.js";
 import type { UsageService } from "./usageService.js";
 
 export interface InsightPatch {
@@ -30,6 +31,7 @@ export function createInsightService(ctx: ServiceContext, provider: InsightProvi
       if (opinions.length === 0) throw badRequest("no_opinions", "このクラスタには、投稿がありません");
       const session = await ctx.repos.sessions.get(run.sessionId);
       if (!session) throw notFound("テーマ");
+      await assertSessionNotDeleting(ctx, session.id);
 
       // 課金が発生する前に、1日の上限を使う
       if (usage) await usage.consume("insight", session.eventId);
@@ -46,6 +48,9 @@ export function createInsightService(ctx: ServiceContext, provider: InsightProvi
         throw new AppError(502, "provider_unreachable", "案を作るAIに接続できませんでした");
       }
       const ai = validateInsightContent(raw);
+      // AIの応答を待つ間に、イベントが削除されることがある。消えた分析に、案を足さない
+      await assertSessionNotDeleting(ctx, run.sessionId);
+      if (!(await ctx.repos.analyses.get(run.id))) throw notFound("分析");
       const at = ctx.now().toISOString();
       const record: InsightRecord = {
         id: ctx.newId(),
@@ -70,6 +75,7 @@ export function createInsightService(ctx: ServiceContext, provider: InsightProvi
     async update(id: string, patch: InsightPatch): Promise<InsightRecord> {
       const current = await ctx.repos.insights.get(id);
       if (!current) throw notFound("案");
+      await assertSessionNotDeleting(ctx, current.sessionId);
       const next: InsightRecord = { ...current, updatedAt: ctx.now().toISOString() };
       if (patch.edited !== undefined) {
         next.edited = validateInsightContent(patch.edited) satisfies InsightContent;

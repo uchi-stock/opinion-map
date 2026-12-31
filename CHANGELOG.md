@@ -1,3 +1,10 @@
+# [1.34.0](https://github.com/uchi-stock/opinion-map/compare/v1.33.1...v1.34.0) (2026-12-24)
+
+
+### Features
+
+* 運営者がイベントを、属するデータごと削除できるようにする ([#241](https://github.com/uchi-stock/opinion-map/issues/241)) ([2dfad28](https://github.com/uchi-stock/opinion-map/commit/2dfad28914acf472b0300afa2008c8a0b15931f5))
+
 ## [1.33.1](https://github.com/uchi-stock/opinion-map/compare/v1.33.0...v1.33.1) (2026-12-24)
 
 

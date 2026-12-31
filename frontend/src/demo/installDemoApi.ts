@@ -5,7 +5,7 @@ import type { Repositories } from "../../../core/src/repositories/types.ts";
 import { apiBaseUrl } from "../api/client.ts";
 import { createStorageRepositories } from "./storageRepositories.ts";
 
-/** デモ版の運営者のトークン。画面には、はじめから入力してある */
+/** デモ版の管理者のトークン（合言葉）。画面には、はじめから入力してある */
 export const DEMO_ADMIN_TOKEN = "demo";
 
 const SAMPLE_OPINIONS = [

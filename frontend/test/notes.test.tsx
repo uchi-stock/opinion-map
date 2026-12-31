@@ -135,7 +135,7 @@ describe("NotesEditor: 要約からの下書き", () => {
 });
 
 describe("NotesOverview と PublishedNotes", () => {
-  it("運営者は全テーマの記録を、公開の状態つきで見て、Markdown にできる", async () => {
+  it("管理者は全テーマの記録を、公開の状態つきで見て、Markdown にできる", async () => {
     const api = { listNotes: vi.fn(async () => [entry(), entry({ sessionId: "s2", title: "場B", published: false })]) } as unknown as AdminApi;
     const user = userEvent.setup();
     render(<NotesOverview api={api} eventId="e1" eventName="OST" describeError={String} />);

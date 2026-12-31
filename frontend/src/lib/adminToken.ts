@@ -1,7 +1,7 @@
 const KEY = "opinion-map-admin-token";
 
 /**
- * 運営者のトークンは、このブラウザにだけ保存する。
+ * 管理者のトークン（合言葉）は、このブラウザにだけ保存する。
  * プライベートブラウズなどで保存できない環境でも、例外を投げない（その場合は、毎回入力する）。
  */
 export function loadAdminToken(): string | null {

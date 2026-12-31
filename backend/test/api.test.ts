@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_BODY_BYTES } from "../../core/src/app.js";
 import { ADMIN_TOKEN, createTestApp, createTestRepositories, newSubmissionId } from "./helpers.js";
 
-describe("運営者の認証", () => {
+describe("管理者の認証", () => {
   it("トークンなしで管理用のAPIを呼ぶと401", async () => {
     const { call } = createTestApp();
     expect((await call("POST", "/events", { body: { name: "A" } })).statusCode).toBe(401);
@@ -180,7 +180,7 @@ describe("参加者の投稿", () => {
     expect(post.statusCode).toBe(403);
   });
 
-  it("一覧を見せない設定では、参加者には空を返し、運営者には返す", async () => {
+  it("一覧を見せない設定では、参加者には空を返し、管理者には返す", async () => {
     const { call, openSession } = createTestApp();
     const { sessionId } = await openSession({ showOpinionsToParticipants: false });
     await call("POST", `/sessions/${sessionId}/opinions`, {
@@ -203,7 +203,7 @@ describe("匿名性と安全性", () => {
       headers: { "user-agent": "test-agent", "x-forwarded-for": "203.0.113.9" },
     });
     expect(Object.keys(posted.json.opinion).sort()).toEqual(["body", "createdAt", "id", "kind"]);
-    // 運営者の一覧だけが、非表示かどうか(status)を持つ。参加者の一覧は、許可した項目だけ
+    // 管理者の一覧だけが、非表示かどうか(status)を持つ。参加者の一覧は、許可した項目だけ
     const list = await call("GET", `/sessions/${sessionId}/opinions`, { admin: true });
     expect(Object.keys(list.json.opinions[0]).sort()).toEqual(["body", "createdAt", "id", "kind", "reactionCount", "status"]);
     const participantList = await call("GET", `/sessions/${sessionId}/opinions`);

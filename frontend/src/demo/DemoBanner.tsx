@@ -15,9 +15,9 @@ export function DemoBanner({ sampleSessionId, onReset }: Props) {
           <strong>デモ版です。</strong>
           データは、このブラウザの中にだけ保存されます。他の人とは共有されません。
         </p>
-        <p className="mb-2">運営者の画面のトークンは「{DEMO_ADMIN_TOKEN}」です（入力済みです）。</p>
+        <p className="mb-2">管理者のトークン（合言葉）は「{DEMO_ADMIN_TOKEN}」です（入力済みです）。</p>
         <div className="d-flex flex-wrap gap-2">
-          <a className="btn icon-btn btn-sm btn-outline-dark" href={withBase("/admin")} aria-label="運営者の画面" title="運営者の画面">🛠️</a>
+          <a className="btn icon-btn btn-sm btn-outline-dark" href={withBase("/admin")} aria-label="管理画面" title="管理画面">🛠️</a>
           {sampleSessionId && (
             <a className="btn icon-btn btn-sm btn-outline-dark" href={withBase(`/s/${encodeURIComponent(sampleSessionId)}`)} aria-label="参加者の画面（サンプル）" title="参加者の画面（サンプル）">👀</a>
           )}

@@ -76,7 +76,7 @@ describe("多い投稿の分析の保存(400KBの上限)", () => {
     const t = await setup(250);
     const started = await t.call("POST", `/sessions/${t.sessionId}/analyses`, { admin: true });
     await t.call("GET", `/analyses/${started.json.id}`, { admin: true });
-    // 2つ目の chunk(100〜199番)にある投稿を、運営者が削除する
+    // 2つ目の chunk(100〜199番)にある投稿を、管理者が削除する
     const del = await t.call("POST", "/opinions/o150/moderation", { admin: true, body: { status: "deleted" } });
     expect(del.statusCode).toBe(200);
     const full = (await t.repos.analyses.get(started.json.id)) as AnalysisRunRecord;

@@ -16,7 +16,7 @@ const STATUS_LABELS: Record<Proposal["status"], string> = {
 };
 
 /**
- * 議題の提案(OST)。参加者が議題を出し、いいねで関心を示す。運営者が承認するとテーマになる。
+ * 議題の提案(OST)。参加者が議題を出し、いいねで関心を示す。管理者が承認するとテーマになる。
  * 提案者の情報は送らない。受け付けていないときは、提案済みの一覧だけを出す。
  */
 export function ProposalSection({
@@ -110,7 +110,7 @@ export function ProposalSection({
           )}
           {done && (
             <div className="alert alert-success mt-2 mb-0" role="status">
-              提案しました。運営者が確認します。
+              提案しました。管理者が確認します。
             </div>
           )}
         </form>

@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 
 /**
- * 管理者(Googleログインを許可する人)の一覧。オーナーだけが追加・削除できる。
+ * 管理者(Googleログインを許可する人)の一覧。追加と削除をする。
  */
 export function AdminListSection({ api, describeError }: { api: AdminApi; describeError: (e: unknown) => string }) {
   const { state, reload } = useLoad(() => api.listAdmins(), (e) => (e instanceof ApiError && e.status === 403 ? "forbidden" : describeError(e)), [api]);

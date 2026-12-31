@@ -175,7 +175,7 @@ jobs:
       contents: read
     services:
       dynamodb:
-        image: amazon/dynamodb-local:latest
+        image: amazon/dynamodb-local:latest@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
         ports:
           - 8000:8000
     steps:

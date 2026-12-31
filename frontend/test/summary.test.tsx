@@ -24,9 +24,9 @@ const data = (over: Partial<SummaryData> = {}): SummaryData => ({
 });
 
 describe("SummaryView", () => {
-  it("AIによる要約の注記と、概要、まとまり、未分類を出す。参加者向けと運営者向けで注記が違う", () => {
+  it("AIによる要約の注記と、概要、まとまり、未分類を出す。参加者向けと管理者向けで注記が違う", () => {
     const { rerender } = render(<SummaryView data={data()} opinions={[o1, o2]} audience="participant" />);
-    expect(screen.getByRole("note")).toHaveTextContent("運営者が確認して、公開した内容です");
+    expect(screen.getByRole("note")).toHaveTextContent("管理者が確認して、公開した内容です");
     expect(screen.getByText("アクセスの話が中心でした")).toBeInTheDocument();
     const cluster = screen.getByRole("region", { name: "アクセス" });
     expect(within(cluster).getByText("遠いという点")).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("SummaryView", () => {
     expect(screen.getByText("採用済み（参加者に公開）")).toBeInTheDocument();
   });
 
-  it("運営者向けでは、未採用の案に、参加者に出ない旨の印を付ける", () => {
+  it("管理者向けでは、未採用の案に、参加者に出ない旨の印を付ける", () => {
     render(
       <SummaryView
         data={data({ insights: [{ clusterId: "c1", content: { commonPoints: ["案"], differences: [], premiseDifferences: [], questions: [] }, approved: false }] })}
@@ -126,7 +126,7 @@ describe("参加者の画面の、要約の見方", () => {
   });
 });
 
-describe("運営者の画面の、要約の見方", () => {
+describe("管理画面の、要約の見方", () => {
   it("分析があれば切り替えられる。公開の切り替えは、保存される", async () => {
     const { saveAdminToken, clearAdminToken } = await import("../src/lib/adminToken.ts");
     const { AdminSessionPage } = await import("../src/pages/admin/AdminSessionPage.tsx");
@@ -154,7 +154,7 @@ describe("運営者の画面の、要約の見方", () => {
           inputCount: 1,
           newOpinionCount: 0,
           result: {
-            overview: "運営者向けの概要",
+            overview: "管理者向けの概要",
             clusters: [{ id: "c1", level: 1, parentId: null, title: "アクセス", summary: "行き方", opinionIds: ["o1"] }],
             unclassifiedOpinionIds: [],
           },
@@ -166,7 +166,7 @@ describe("運営者の画面の、要約の見方", () => {
     const user = userEvent.setup();
     render(<AdminSessionPage eventId="e1" sessionId="s1" />);
     await user.click(await screen.findByRole("button", { name: "要約（AI）" }));
-    expect(await within(await screen.findByTestId("summary-view")).findByText("運営者向けの概要")).toBeInTheDocument();
+    expect(await within(await screen.findByTestId("summary-view")).findByText("管理者向けの概要")).toBeInTheDocument();
     await user.click(screen.getByLabelText("この要約を参加者に公開する"));
     await vi.waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ summaryPublished: true }));
     await user.click(screen.getByRole("button", { name: "そのまま（原文）" }));

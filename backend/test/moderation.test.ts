@@ -110,8 +110,8 @@ describe("投稿者による編集・削除", () => {
   });
 });
 
-describe("運営者による非表示・削除", () => {
-  it("非表示にすると参加者の一覧と分析から外れ、運営者の一覧には印付きで残り、戻せる", async () => {
+describe("管理者による非表示・削除", () => {
+  it("非表示にすると参加者の一覧と分析から外れ、管理者の一覧には印付きで残り、戻せる", async () => {
     const { post, call, sessionId } = await setup();
     const id = (await post("問題のある投稿")).json.opinion.id;
     await post("普通の投稿", OTHER_KEY);

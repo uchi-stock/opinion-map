@@ -39,14 +39,14 @@ export function exchangeGoogleIdToken(idToken: string): Promise<{ token: string;
 }
 
 function messageOf(e: unknown): string {
-  if (e instanceof ApiError && e.code === "not_owner") return "このGoogleアカウントは、運営者として登録されていません。";
+  if (e instanceof ApiError && e.code === "not_owner") return "このGoogleアカウントは、管理者として登録されていません。";
   if (e instanceof ApiError && e.status === 503) return "Googleログインは、まだ設定されていません。";
   if (e instanceof ApiError) return e.message;
   return "ログインに失敗しました。もう一度お試しください。";
 }
 
 /**
- * 「Googleでログイン」のボタン。オーナーだけが使う。
+ * 「Googleでログイン」のボタン。管理者だけが使う。
  * Googleのトークンは、交換のためにだけ使い、保存しない。
  */
 export function GoogleLoginButton({ clientId, onLogin }: { clientId: string; onLogin: (sessionToken: string) => void }) {

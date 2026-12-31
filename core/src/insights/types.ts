@@ -38,7 +38,7 @@ export interface InsightProvider {
 
 /**
  * 1つのクラスタの案。
- * AIの出力（ai）は変更せず、ファシリテーターの編集は別（edited）に持つ。
+ * AIの出力（ai）は変更せず、管理者の編集は別（edited）に持つ。
  */
 export interface InsightRecord {
   id: string;
@@ -50,7 +50,7 @@ export interface InsightRecord {
   updatedAt: string;
   ai: InsightContent;
   edited?: InsightContent;
-  /** ファシリテーターが採用したか。自動では、採用されない */
+  /** 管理者が採用したか。自動では、採用されない */
   approved: boolean;
   approvedAt?: string;
 }

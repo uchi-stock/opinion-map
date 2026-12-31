@@ -66,7 +66,7 @@ const ROUTE_TABLE: { pattern: RegExp; build: (m: RegExpExecArray) => Route }[] =
   },
 ];
 
-/** 参加者の招待URLは /e/<イベントID>(テーマは運営者が切り替える)。/s/<テーマID> も使える。運営者の画面は /admin 以下 */
+/** 参加者の招待URLは /e/<イベントID>(テーマは管理者が切り替える)。/s/<テーマID> も使える。管理画面は /admin 以下 */
 export function routeOf(pathname: string): Route {
   if (pathname === "/" || pathname === "") return { page: "top" };
   for (const { pattern, build } of ROUTE_TABLE) {

@@ -35,10 +35,10 @@ describe("AdminListSection", () => {
     expect(await screen.findByRole("button", { name: "a@example.comを管理者から外す" })).toBeDisabled();
   });
 
-  it("権限がない運営者には、何も表示しない", async () => {
+  it("権限がないとき(403)は、何も表示しない", async () => {
     const api = {
       listAdmins: vi.fn(async () => {
-        throw new ApiError(403, "owner_only", "オーナーだけ");
+        throw new ApiError(403, "owner_only", "管理者だけ");
       }),
     } as unknown as AdminApi;
     const { container } = render(<AdminListSection api={api} describeError={String} />);

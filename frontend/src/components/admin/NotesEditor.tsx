@@ -6,7 +6,7 @@ const MAX_ITEMS = 20;
 const CONCLUSION_MAX = 1000;
 const ITEM_MAX = 200;
 
-/** 要約から作る下書きの元。運営者の画面が、最新の分析から渡す */
+/** 要約から作る下書きの元。管理画面が、最新の分析から渡す */
 export interface NotesDraftSource {
   overview: string;
   clusterTitles: string[];
@@ -17,7 +17,7 @@ export interface NotesDraftSource {
 const clip = (s: string, max: number) => Array.from(s).slice(0, max).join("");
 
 /**
- * テーマごとの議論の記録(結論、次の行動、未解決の問い)。運営者と担当の人が書く。
+ * テーマごとの議論の記録(結論、次の行動、未解決の問い)。管理者が書く。
  * 公開にチェックを入れるまで、参加者には見えない。担当者は名前の文字列だけで、個人情報は書かないよう案内する。
  */
 export function NotesEditor({
@@ -46,7 +46,7 @@ export function NotesEditor({
 
   /**
    * 要約から、結論と未解決の問いの下書きを取り込む。保存はしない。公開の状態も変えない。
-   * AIの文は、運営者が確認して保存するまで、参加者には出ない。既にある内容は消さず、後ろに足す。
+   * AIの文は、管理者が確認して保存するまで、参加者には出ない。既にある内容は消さず、後ろに足す。
    */
   function importDraft() {
     if (!draftSource) return;

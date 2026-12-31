@@ -70,7 +70,7 @@ describe("要約のビュー(参加者向けAPI)", () => {
     expect(s.clusters[0].opinionCount).toBeGreaterThan(0);
   });
 
-  it("分析の結果が無ければ、公開しても、内容は返さない。公開の切り替えは運営者だけ", async () => {
+  it("分析の結果が無ければ、公開しても、内容は返さない。公開の切り替えは管理者だけ", async () => {
     const t = createTestApp({ analysisProvider: new FakeAnalysisProvider() });
     const a = await t.openSession();
     expect((await t.call("PATCH", `/sessions/${a.sessionId}`, { body: { summaryPublished: true } })).statusCode).toBe(401);

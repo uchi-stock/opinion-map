@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { AdminApi } from "../../api/admin.ts";
 import type { SessionRecord } from "../../api/types.ts";
 
-/** 要約を参加者に公開するか。AIの要約なので、運営者が確認してから公開する。採用した案だけが、一緒に出る */
+/** 要約を参加者に公開するか。AIの要約なので、管理者が確認してから公開する。採用した案だけが、一緒に出る */
 export function SummaryPublishToggle({
   api,
   session,

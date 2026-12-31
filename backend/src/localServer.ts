@@ -64,7 +64,7 @@ const server = createServer((req, res) => {
 seed().then((sessionId) => {
   server.listen(port, () => {
     console.log(`API: http://localhost:${port}`);
-    console.log(`運営者トークン: ${adminToken}`);
+    console.log(`管理者のトークン（合言葉）: ${adminToken}`);
     console.log(`参加者の画面で使うテーマID: ${sessionId}`);
   });
 });

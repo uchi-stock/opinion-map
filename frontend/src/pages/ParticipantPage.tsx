@@ -63,7 +63,7 @@ export function ParticipantPage({ sessionId, embedded = false }: { sessionId: st
   // 「🎙️」のリンク(#record)で、話した内容から付箋を作る画面を開く
   const [recordingScreen, setRecordingScreen] = useHashFlag("record");
   const [posted, setPosted] = useState(false);
-  // 運営者が公開した要約があるときだけ、「要約」の見方を出す
+  // 管理者が公開した要約があるときだけ、「要約」の見方を出す
   const [summary, setSummary] = useState<PublicSummaryResponse | null>(null);
   const [view, setView] = useState<ContentView>("raw");
   // ほかの人の投稿を、自動で出す。投稿と録音の画面では、入力の邪魔をしないよう、読み直さない
@@ -135,7 +135,7 @@ export function ParticipantPage({ sessionId, embedded = false }: { sessionId: st
     return (
       <Shell>
         <h1 className="h4">ページが見つかりません</h1>
-        <p>URLが正しいか、運営者にご確認ください。まだ公開されていない可能性もあります。</p>
+        <p>URLが正しいか、管理者にご確認ください。まだ公開されていない可能性もあります。</p>
         <p>
           <a href={withBase("/")}>トップページへ</a>
         </p>

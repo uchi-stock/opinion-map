@@ -50,7 +50,7 @@ jobs:
       - name: 存在しないパスを index.html で受けるようにする
         # GitHub Pages は、存在しないパスに 404.html を返す。同じ中身にして、/s/<ID> などを直接開けるようにする
         run: cp frontend/dist/index.html frontend/dist/404.html
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist

@@ -1,3 +1,10 @@
+# [1.36.0](https://github.com/uchi-stock/opinion-map/compare/v1.35.1...v1.36.0) (2026-12-31)
+
+
+### Features
+
+* **transcript:** 付箋の候補を作るAPIに、端末ごと・テーマごとの上限を足す ([577c82f](https://github.com/uchi-stock/opinion-map/commit/577c82f42ebb34dea7ede60f9a4d574872ba7c07))
+
 ## [1.35.1](https://github.com/uchi-stock/opinion-map/compare/v1.35.0...v1.35.1) (2026-12-31)
 
 

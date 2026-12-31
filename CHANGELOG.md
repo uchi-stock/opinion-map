@@ -1,3 +1,10 @@
+## [1.35.1](https://github.com/uchi-stock/opinion-map/compare/v1.35.0...v1.35.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* 画面と文書の役割の呼び方を「管理者」にそろえる ([61c7516](https://github.com/uchi-stock/opinion-map/commit/61c7516b2281c7d740025b232707f9035ee1f544)), closes [#219](https://github.com/uchi-stock/opinion-map/issues/219)
+
 # [1.35.0](https://github.com/uchi-stock/opinion-map/compare/v1.34.0...v1.35.0) (2026-12-31)
 
 

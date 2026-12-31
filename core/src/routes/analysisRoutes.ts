@@ -12,7 +12,7 @@ export function analysisRoutes(d: RouteDeps): Route[] {
       admin: false,
       handle: async ({ params, body }) => ({
         status: 200,
-        data: { candidates: await requireTranscripts().extract(params["id"]!, parseTranscript(body).text) },
+        data: { candidates: await requireTranscripts().extract(params["id"]!, parseTranscript(body)) },
       }),
     },
     {

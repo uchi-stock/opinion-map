@@ -39,15 +39,16 @@ describe("環境変数の読み取り", () => {
 
 describe("1日の上限", () => {
   const all = (value: string) =>
-    read({ ANALYSIS_DAILY_LIMIT: value, INSIGHT_DAILY_LIMIT: value, TRANSCRIPT_DAILY_LIMIT: value }).appOptions.dailyLimits;
+    read({ ANALYSIS_DAILY_LIMIT: value, INSIGHT_DAILY_LIMIT: value, TRANSCRIPT_DAILY_LIMIT: value, TRANSCRIPT_DEVICE_DAILY_LIMIT: value })
+      .appOptions.dailyLimits;
 
   it("それぞれの環境変数を読む", () => {
-    const config = read({ ANALYSIS_DAILY_LIMIT: "1", INSIGHT_DAILY_LIMIT: "2", TRANSCRIPT_DAILY_LIMIT: "3" });
-    expect(config.appOptions.dailyLimits).toEqual({ analysis: 1, insight: 2, transcript: 3 });
+    const config = read({ ANALYSIS_DAILY_LIMIT: "1", INSIGHT_DAILY_LIMIT: "2", TRANSCRIPT_DAILY_LIMIT: "3", TRANSCRIPT_DEVICE_DAILY_LIMIT: "4" });
+    expect(config.appOptions.dailyLimits).toEqual({ analysis: 1, insight: 2, transcript: 3, transcriptPerDevice: 4 });
   });
 
   it("0は、0として通る", () => {
-    expect(all("0")).toEqual({ analysis: 0, insight: 0, transcript: 0 });
+    expect(all("0")).toEqual({ analysis: 0, insight: 0, transcript: 0, transcriptPerDevice: 0 });
   });
 
   it.each(["", "  ", "-1", "1.5", "abc"])("不正な値 %j は、指定しない(既定に戻る)", (value) => {

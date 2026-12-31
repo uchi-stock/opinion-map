@@ -131,7 +131,7 @@ describe("イベントの削除", () => {
     ]) {
       expect((await t.call("GET", path)).statusCode, path).toBe(404);
     }
-    expect((await t.call("POST", `/sessions/${made.sessionId}/transcript`, { body: { text: "話した内容" } })).statusCode).toBe(404);
+    expect((await t.call("POST", `/sessions/${made.sessionId}/transcript`, { body: { text: "話した内容", deviceId: "device-000000000000000000000001" } })).statusCode).toBe(404);
 
     const remaining = (await t.repos.opinions.listManageableBySession(made.sessionId))[0]!;
     const mine = made.opinions.find((o) => o.id === remaining.id)!;

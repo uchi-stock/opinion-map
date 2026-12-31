@@ -101,11 +101,11 @@ export function postOpinion(sessionId: string, submission: OpinionSubmission): P
 }
 
 /** 話した内容の文字から、付箋の候補を作る。何も保存しない。候補は、確かめてから、ふつうの投稿として送る */
-export async function extractCandidates(sessionId: string, text: string): Promise<OpinionCandidate[]> {
+export async function extractCandidates(sessionId: string, text: string, deviceId: string): Promise<OpinionCandidate[]> {
   const result = await request<{ candidates: OpinionCandidate[] }>(`/sessions/${enc(sessionId)}/transcript`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, deviceId }),
   });
   return result.candidates;
 }

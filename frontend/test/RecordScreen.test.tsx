@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecordScreen } from "../src/components/participant/RecordScreen.tsx";
+import { getVoterId } from "../src/lib/reactions.ts";
 import { loadTranscriptDraft } from "../src/lib/transcriptDraft.ts";
 import { json, opinion, postCalls, stubFetch } from "./helpers.ts";
 
@@ -48,6 +49,9 @@ describe("RecordScreen（話した内容から付箋を作る）", () => {
     await user.click(screen.getByRole("button", { name: "付箋の候補を作る" }));
     const boxes = await screen.findAllByRole("checkbox", { name: "この付箋を投稿する" });
     expect(boxes).toHaveLength(2);
+    // 端末ごとの上限のために、いいねと同じ乱数を付けて送る
+    const extraction = postCalls(fetchMock).find(([url]) => String(url).endsWith("/transcript"));
+    expect(JSON.parse(String((extraction![1] as RequestInit).body))).toEqual({ text: "駅が遠いです。犬は入れますか", deviceId: getVoterId() });
     expect(screen.getByText(/2件を選んでいます/)).toBeInTheDocument();
     await user.click(boxes[1]!);
     const edit = screen.getAllByLabelText("付箋の内容")[0]!;

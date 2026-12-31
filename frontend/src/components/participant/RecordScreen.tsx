@@ -3,6 +3,7 @@ import { ApiError, extractCandidates, postOpinion } from "../../api/client.ts";
 import type { OpinionCandidate, OpinionKind } from "../../api/types.ts";
 import { useWakeLock } from "../../hooks/useWakeLock.js";
 import { newEditKey, rememberMyOpinion } from "../../lib/myOpinions.ts";
+import { getVoterId } from "../../lib/reactions.ts";
 import { newSubmissionId } from "../../lib/submissionId.ts";
 import { splitTranscript } from "../../lib/splitTranscript.ts";
 import { KIND_LABELS } from "../../lib/text.ts";
@@ -152,7 +153,7 @@ export function RecordScreen({
     setError(null);
     try {
       const found: OpinionCandidate[] = [];
-      for (const chunk of splitTranscript(text)) found.push(...(await extractCandidates(sessionId, chunk)));
+      for (const chunk of splitTranscript(text)) found.push(...(await extractCandidates(sessionId, chunk, getVoterId())));
       setDrafts(found.map((c) => ({ ...c, id: nextId.current++, selected: true })));
       if (found.length === 0) setError("付箋にできる意見が見つかりませんでした。話した内容を直して、もう一度お試しください。");
     } catch (e) {

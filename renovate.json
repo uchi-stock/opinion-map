@@ -18,10 +18,14 @@
   },
   "packageRules": [
     {
-      "description": "スマホで確認しやすいよう、minor と patch の更新は、週に1回、1つのPRにまとめる。major は別のPRにする",
+      "description": "スマホで確認しやすいよう、minor と patch の更新は、週に1回、1つのPRにまとめる。major は別のPRにする。dev-standards は共有プリセットの束ね（単独PR・猶予なし）を優先するため、このまとめから外す。まとめると依存リスク判定で risk: high になり自動マージが止まり、開発共通の更新が滞留する（PR #251）",
       "matchUpdateTypes": [
         "minor",
         "patch"
+      ],
+      "matchDepNames": [
+        "!dev-standards",
+        "!bamiyanapp/dev-standards"
       ],
       "groupName": "minor and patch updates",
       "schedule": [

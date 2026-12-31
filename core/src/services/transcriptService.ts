@@ -17,7 +17,7 @@ export function createTranscriptService(ctx: ServiceContext, provider: InsightPr
       const session = await ctx.repos.sessions.get(sessionId);
       if (!session) throw notFound("テーマ");
       const event = await ctx.repos.events.get(session.eventId);
-      if (!event) throw notFound("テーマ");
+      if (!event || event.deletingAt !== undefined) throw notFound("テーマ");
       // 投稿を受け付けていないテーマでは、AIを呼ばない(課金と悪用を避ける)
       if (!isAccepting(event, session, ctx.now())) throw badRequest("not_accepting", "いま投稿を受け付けていないため、付箋の候補を作れません");
       // 課金が発生する前に、1日の上限を使う

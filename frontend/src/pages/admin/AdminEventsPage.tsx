@@ -42,9 +42,10 @@ function EventsContent({
         )}
         {state.status === "ready" &&
           state.data.map((event) => (
+            // 削除中のイベントは、開けない(href の無い a は、リンクにならない)
             <a
               key={event.id}
-              href={withBase(`/admin/events/${encodeURIComponent(event.id)}`)}
+              href={event.deletingAt === undefined ? withBase(`/admin/events/${encodeURIComponent(event.id)}`) : undefined}
               className="card mb-2 text-decoration-none"
             >
               <div className="card-body py-2 d-flex justify-content-between align-items-center gap-2">
@@ -62,7 +63,9 @@ function EventsContent({
                     <span className="d-block small text-body-secondary">作成日 {formatDate(event.createdAt)}</span>
                   </span>
                 </span>
-                <span className="badge text-bg-secondary flex-shrink-0">{EVENT_STATUS_LABELS[event.status]}</span>
+                <span className="badge text-bg-secondary flex-shrink-0">
+                  {event.deletingAt === undefined ? EVENT_STATUS_LABELS[event.status] : "削除中"}
+                </span>
               </div>
             </a>
           ))}

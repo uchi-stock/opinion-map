@@ -21,8 +21,15 @@ export const DEFAULT_DAILY_LIMITS: DailyLimits = { analysis: 10, insight: 100, t
 
 const LABELS: Record<UsageKind, string> = { analysis: "分析", insight: "案の生成", transcript: "付箋の候補の作成", clientError: "エラーの報告" };
 
+/** 利用回数を数える範囲の名前 */
+const usageScope = (kind: UsageKind, eventId: string) => `${kind}:${eventId}`;
+
+/** イベントごとに数えている範囲の一覧(イベントを消すときに使う) */
+export function eventUsageScopes(eventId: string): string[] {
+  return (["analysis", "insight", "transcript"] as const).map((kind) => usageScope(kind, eventId));
+}
+
 export function createUsageService(ctx: ServiceContext, limits: DailyLimits = DEFAULT_DAILY_LIMITS) {
-  const scope = (kind: UsageKind, eventId: string) => `${kind}:${eventId}`;
   const tooMany = (kind: UsageKind) =>
     new AppError(
       429,
@@ -33,21 +40,21 @@ export function createUsageService(ctx: ServiceContext, limits: DailyLimits = DE
   return {
     /** 実行の前に、上限を超えていないかだけを確かめる(使わない) */
     async assertAvailable(kind: UsageKind, eventId: string): Promise<void> {
-      const used = await ctx.repos.usage.used(scope(kind, eventId), jstDayKey(ctx.now()));
+      const used = await ctx.repos.usage.used(usageScope(kind, eventId), jstDayKey(ctx.now()));
       if (used >= limits[kind]) throw tooMany(kind);
     },
 
     /** 1回分を使う。上限に達していれば 429。並行して呼ばれても、上限を超えない */
     async consume(kind: UsageKind, eventId: string): Promise<void> {
-      const result = await ctx.repos.usage.consume(scope(kind, eventId), jstDayKey(ctx.now()), limits[kind]);
+      const result = await ctx.repos.usage.consume(usageScope(kind, eventId), jstDayKey(ctx.now()), limits[kind]);
       if (!result.allowed) throw tooMany(kind);
     },
 
     async summary(eventId: string) {
       const day = jstDayKey(ctx.now());
       const [analysis, insight] = await Promise.all([
-        ctx.repos.usage.used(scope("analysis", eventId), day),
-        ctx.repos.usage.used(scope("insight", eventId), day),
+        ctx.repos.usage.used(usageScope("analysis", eventId), day),
+        ctx.repos.usage.used(usageScope("insight", eventId), day),
       ]);
       return {
         day,

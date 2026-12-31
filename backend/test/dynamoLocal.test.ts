@@ -137,6 +137,48 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
         expect(await s.countByGsi1("LIST", { fromSk: "003" })).toBe(1);
       });
 
+      it("dataEquals は、data の項目が期待の値のときだけ書く", async () => {
+        const s = await fresh(kind);
+        await s.put({ pk: "V", data: { version: 1 } });
+        await expectConditionFailure(s.put({ pk: "V", data: { version: 9 } }, { type: "dataEquals", field: "version", value: 2 }));
+        await expectConditionFailure(
+          s.put({ pk: "V", data: { version: 9 } }, { type: "dataEquals", field: "version", value: 0, orMissing: true }),
+        );
+        expect((await s.get("V"))?.data).toEqual({ version: 1 });
+        await s.put({ pk: "V", data: { version: 2 } }, { type: "dataEquals", field: "version", value: 1 });
+        expect((await s.get("V"))?.data).toEqual({ version: 2 });
+      });
+
+      it("dataEquals は、orMissing のときだけ、項目が無くても書く", async () => {
+        const s = await fresh(kind);
+        await s.put({ pk: "OLD", data: { title: "版なし" } });
+        const condition = { type: "dataEquals", field: "version", value: 0 } as const;
+        await expectConditionFailure(s.put({ pk: "OLD", data: { version: 1 } }, condition));
+        await expectConditionFailure(s.put({ pk: "NONE", data: { version: 1 } }, condition));
+        await s.put({ pk: "OLD", data: { version: 1 } }, { ...condition, orMissing: true });
+        await s.put({ pk: "NONE", data: { version: 1 } }, { ...condition, orMissing: true });
+        expect((await s.get("OLD"))?.data).toEqual({ version: 1 });
+        expect((await s.get("NONE"))?.data).toEqual({ version: 1 });
+      });
+
+      it("exists と mustExist は、消された項目を書き戻さない", async () => {
+        const s = await fresh(kind);
+        const version = { type: "dataEquals", field: "version", value: 0, orMissing: true, mustExist: true } as const;
+        await expectConditionFailure(s.put({ pk: "GONE", data: 1 }, { type: "exists" }));
+        await expectConditionFailure(s.put({ pk: "GONE", data: {} }, version));
+        expect(await s.get("GONE")).toBeUndefined();
+        await s.put({ pk: "HERE", data: {} });
+        await s.put({ pk: "HERE", data: { n: 1 } }, { type: "exists" });
+        await s.put({ pk: "HERE", data: { version: 1 } }, version);
+        expect((await s.get("HERE"))?.data).toEqual({ version: 1 });
+      });
+
+      it("GSI は、limit の件数まで返す", async () => {
+        const s = await fresh(kind);
+        for (const sk of ["001", "002", "003"]) await s.put({ pk: `N#${sk}`, gsi1pk: "SOME", gsi1sk: sk, data: sk });
+        await expect.poll(async () => (await s.queryByGsi1("SOME", { limit: 2 })).map((i) => i.gsi1sk), { timeout: 3000 }).toEqual(["001", "002"]);
+      });
+
       it("条件付きの削除は、条件が合うときだけ消す", async () => {
         const s = await fresh(kind);
         await s.put({ pk: "D", data: { owner: "a" } });
@@ -177,6 +219,27 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
       status: "active" as const,
       createdAt: at,
       updatedAt: at,
+    });
+
+    it("同じ版のテーマを同時に更新しても、成功は1つだけ。版のない記録も更新できる", async () => {
+      const repos = createDynamoRepositories(await fresh("dynamo"));
+      const session = {
+        id: "s1",
+        eventId: "e1",
+        title: "元の題",
+        prompt: "問い",
+        format: "talk" as const,
+        status: "draft" as const,
+        showOpinionsToParticipants: true,
+        createdAt: at,
+        updatedAt: at,
+      };
+      await repos.sessions.create(session);
+      const results = await Promise.all(Array.from({ length: 6 }, (_, i) => repos.sessions.update({ ...session, title: `t${i}` })));
+      expect(results.filter(Boolean)).toHaveLength(1);
+      expect((await repos.sessions.get("s1"))?.version).toBe(1);
+      expect(await repos.sessions.update({ ...session, version: 1 })).toBe(true);
+      expect((await repos.sessions.get("s1"))?.version).toBe(2);
     });
 
     it("同じ送信IDの投稿を同時に送っても、1件だけ作られる", async () => {

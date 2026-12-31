@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
+index aa7ea3b..54f70de 100644
+--- a/.github/workflows/cd.yml
++++ b/.github/workflows/cd.yml
+@@ -65,6 +65,7 @@ jobs:
+       ANALYSIS_DAILY_LIMIT: ${{ vars.ANALYSIS_DAILY_LIMIT }}
+       INSIGHT_DAILY_LIMIT: ${{ vars.INSIGHT_DAILY_LIMIT }}
+       TRANSCRIPT_DAILY_LIMIT: ${{ vars.TRANSCRIPT_DAILY_LIMIT }}
++      TRANSCRIPT_DEVICE_DAILY_LIMIT: ${{ vars.TRANSCRIPT_DEVICE_DAILY_LIMIT }}
+       STACK_NAME: opinion-map-prod
+     steps:
+       - name: SESSION_SECRET がなければ、AWS のシークレットキーから作る

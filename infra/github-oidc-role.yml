@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# GitHub Actions が、OIDC で AWS の一時的な認証情報を取るためのロール。
+# 手順は docs/deploy-aws-oidc.md。AWS のコンソールで、1回だけ作る。
+# アプリのスタック(backend/serverless.yml)とは分ける。アプリのスタックを作り直しても、ロールは残る。
+Description: IAM role for GitHub Actions OIDC deploy of opinion-map
+
+Parameters:
+  CreateOidcProvider:
+    Type: String
+    # OIDC プロバイダは、1つの AWS アカウントに1つしか作れない。すでにあるときは no
+    Description: Set "no" if the provider token.actions.githubusercontent.com already exists in this account.
+    AllowedValues:
+      - "yes"
+      - "no"
+    Default: "yes"
+
+Conditions:
+  ShouldCreateOidcProvider: !Equals [!Ref CreateOidcProvider, "yes"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ShouldCreateOidcProvider
+    # ほかのリポジトリも使えるため、スタックを消しても残す
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: opinion-map-github-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - ShouldCreateOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # GitHub の Environment「aws」を使う job だけが、このロールを使える。
+                # ブランチの条件(ref:refs/heads/main)にすると、main で動くほかの workflow も使えてしまう。
+                # main 以外で使えないようにする設定は、GitHub の Environment 側で行う。
+                # このリポジトリの sub は、オーナーとリポジトリの数値IDが付く形式である
+                token.actions.githubusercontent.com:sub: repo:uchi-stock@254372713/opinion-map@1433017574:environment:aws
+      # 権限は、ここには書かない。作成後に、デプロイ用の IAM ユーザーと同じポリシーを付ける
+
+Outputs:
+  DeployRoleArn:
+    Description: Set this value to the repository variable AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt DeployRole.Arn

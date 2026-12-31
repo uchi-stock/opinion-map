@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { AdminApi } from "../../api/admin.ts";
 import type { EventRecord, EventStatus } from "../../api/types.ts";
 import { AdminShell } from "../../components/admin/AdminShell.tsx";
+import { DeleteEventSection } from "../../components/admin/DeleteEventSection.tsx";
 import { EVENT_STATUS_LABELS } from "../../lib/labels.ts";
 import { withBase } from "../../lib/paths.ts";
 import { useEventRecord } from "./useEventRecord.ts";
@@ -23,7 +24,13 @@ function EditContent({ api, describeError, eventId }: { api: AdminApi; describeE
         {state.message}
       </div>
     );
-  return <EventForm api={api} event={state.data} describeError={describeError} onSaved={reload} />;
+  if (state.data.deletingAt !== undefined) return <p role="status">このイベントは削除中です。しばらくすると、一覧から消えます。</p>;
+  return (
+    <>
+      <EventForm api={api} event={state.data} describeError={describeError} onSaved={reload} />
+      <DeleteEventSection api={api} event={state.data} describeError={describeError} onDeleted={() => window.location.assign(withBase("/admin"))} />
+    </>
+  );
 }
 
 export function EventForm({

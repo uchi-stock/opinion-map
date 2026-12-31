@@ -11,10 +11,10 @@ export function createTimerService(ctx: ServiceContext, analyses: AnalysisServic
   const isExpired = (session: SessionRecord, now: number) =>
     session.status === "active" && session.deadlineAt !== undefined && Date.parse(session.deadlineAt) <= now;
 
-  /** 先に締め切る。分析が失敗しても、受付は止まったままにする */
-  async function closeSession(session: SessionRecord): Promise<void> {
+  /** 先に締め切る。分析が失敗しても、受付は止まったままにする。ほかの更新が先に入っていたら false */
+  async function closeSession(session: SessionRecord): Promise<boolean> {
     const { deadlineAt: _gone, ...rest } = session;
-    await ctx.repos.sessions.update({ ...rest, status: "closed", updatedAt: ctx.now().toISOString() });
+    return ctx.repos.sessions.update({ ...rest, status: "closed", updatedAt: ctx.now().toISOString() });
   }
 
   /** 投稿があるときだけ、分析を始める。失敗しても、ほかのテーマの処理を止めない */
@@ -37,7 +37,8 @@ export function createTimerService(ctx: ServiceContext, analyses: AnalysisServic
         if (event.status !== "active") continue;
         for (const session of await ctx.repos.sessions.listByEvent(event.id)) {
           if (!isExpired(session, now)) continue;
-          await closeSession(session);
+          // 読んだあとに更新されていたら、飛ばす。次の回に、新しい内容で、もう一度見る
+          if (!(await closeSession(session))) continue;
           closed++;
           await startAnalysisIfAny(session.id);
         }

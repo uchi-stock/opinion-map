@@ -18,6 +18,8 @@ AWS やプロセスに依存する部分だけが、この `backend/` にある�
 `backend/src/` は、AWS やプロセスに依存する。
 
 - `handler.ts`: Lambda の入口。DynamoDB、Fargate、Gemini をつなぐ
+- `dispatch.ts`: 定期実行と HTTP のリクエストの振り分け
+- `config.ts`: 環境変数の読み取り
 - `lambdaAdapter.ts`: API Gateway HTTP API のイベントとの変換
 - `localServer.ts`: ローカル開発用のサーバー
 - `repositories/dynamoKvStore.ts`: DynamoDB の保存先
@@ -51,6 +53,7 @@ npm run dev --workspace backend
 | `POST /events` | イベントを作る（下書き） | 管理者 |
 | `GET /events` | イベント一覧 | 管理者 |
 | `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 管理者 |
+| `DELETE /events/:id` | 下書き・終了のイベントを、属するものごと削除する（公開中は409。消し切れなければ202で、定期実行が続ける） | 管理者 |
 | `POST /events/:id/sessions` | テーマを作る（下書き） | 管理者 |
 | `GET /events/:id/sessions` | テーマ一覧 | 管理者 |
 | `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 管理者 |
@@ -119,6 +122,13 @@ npm run dev --workspace backend
 - 公開情報には `deadlineAt` と `serverNow` を付ける。残り時間は、端末の時計でなく、この差で出す
 - 1分ごとの定期実行（EventBridge）が、締め切りを過ぎたテーマを「終了」にし、投稿があればAIの分析を始める。分析の1日の上限や、基盤の未設定は、ふつうの分析と同じに扱う（失敗しても、受付は止まったまま）
 - 定期実行は、同じ Lambda に `rate(1 minute)` で付ける。デモ版は、画面を開いている間だけ10秒ごとに確かめる
+- 定期実行は、削除の途中のイベントがあれば、続きを消す（[データの保存期間と消し方](../docs/data-retention.md)）
+
+### テーマの更新が重なったとき
+
+- テーマは版の番号（`version`）を持ち、読んだときと同じ版のときだけ書く。版が無い記録は `0` として読む
+- 設定と議論の記録の保存は、重なったら読み直して、同じ変更を当て直す。3回とも重なれば `409`（`session_changed`）を返す
+- 定期実行は、重なったテーマを飛ばし、次の回にもう一度確かめる
 
 ## 作成者とアイコン
 
@@ -195,7 +205,7 @@ CI で `vitest --coverage` を実行し、行・文・分岐が閾値（`ci.yml`
 本物の DynamoDB と同じ挙動で、保存先の契約と、並行の競合を確かめるテストがある（`test/dynamoLocal.test.ts`）。
 CI では、サービスコンテナの DynamoDB Local に対して実行する。
 
-- 確かめること: 条件付き書き込み、トランザクション、GSI の並びと件数、並行して呼んだときの競合（投稿の重複、分析の排他、1日の上限、いいね）
+- 確かめること: 条件付き書き込み、トランザクション、GSI の並びと件数、並行して呼んだときの競合（投稿の重複、分析の排他、1日の上限、いいね、テーマの更新）
 - メモリ実装と DynamoDB 実装に、同じ期待を課す。差があれば、このテストが見つける
 - `DYNAMODB_ENDPOINT` が無いときは、スキップされる
 - ローカルでは、先に `docker run -p 8000:8000 amazon/dynamodb-local` で DynamoDB Local を起動する

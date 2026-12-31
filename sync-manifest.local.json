@@ -35,6 +35,14 @@
     {
       "source": "shared/hooks/useWakeLock.js",
       "target": "frontend/src/hooks/useWakeLock.js"
+    },
+    {
+      "source": "shared/e2e/cspFixture.js",
+      "target": "frontend/e2e/cspFixture.js"
+    },
+    {
+      "source": "shared/e2e/cspWatcher.js",
+      "target": "frontend/e2e/cspWatcher.js"
     }
   ]
 }

@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
 import { ApiError, getPublicEvent } from "../api/client.ts";
 import type { PublicEvent } from "../api/types.ts";
-import { useVisiblePolling } from "../lib/useVisiblePolling.ts";
+import { REFRESH_INTERVAL_MS, useVisiblePolling } from "../lib/useVisiblePolling.ts";
 import { PublishedNotes } from "../components/PublishedNotes.tsx";
 import { ProposalSection } from "../components/ProposalSection.tsx";
 import { withBase } from "../lib/paths.ts";
 import { useHashFlag } from "../lib/useHashFlag.ts";
 import { ParticipantPage } from "./ParticipantPage.tsx";
-
-/** テーマの開閉に追従する間隔。DynamoDB の読み取りの費用を抑えるため、長めにする */
-export const REFRESH_INTERVAL_MS = 30_000;
 
 type State =
   | { status: "loading" }

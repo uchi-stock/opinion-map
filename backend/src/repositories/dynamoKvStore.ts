@@ -5,6 +5,7 @@ import {
   QueryCommand,
   TransactWriteCommand,
   type DynamoDBDocumentClient,
+  type PutCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import type { KvItem, KvStore, PutCondition, WriteOp } from "../../../core/src/repositories/kvStore.js";
 
@@ -32,9 +33,20 @@ function isConditionCancellation(error: unknown): boolean {
   return codes.includes("ConditionalCheckFailed") && codes.every((c) => c === "None" || c === "ConditionalCheckFailed");
 }
 
-function conditionParts(condition: PutCondition | undefined) {
+type ConditionParts = Pick<PutCommandInput, "ConditionExpression" | "ExpressionAttributeNames" | "ExpressionAttributeValues">;
+
+function conditionParts(condition: PutCondition | undefined): ConditionParts {
   if (!condition) return {};
   if (condition.type === "notExists") return { ConditionExpression: "attribute_not_exists(pk)" };
+  if (condition.type === "exists") return { ConditionExpression: "attribute_exists(pk)" };
+  if (condition.type === "dataEquals") {
+    const equals = condition.orMissing ? "(attribute_not_exists(#d.#f) OR #d.#f = :v)" : "#d.#f = :v";
+    return {
+      ConditionExpression: condition.mustExist ? `attribute_exists(pk) AND ${equals}` : equals,
+      ExpressionAttributeNames: { "#d": "data", "#f": condition.field },
+      ExpressionAttributeValues: { ":v": condition.value },
+    };
+  }
   // ttl は DynamoDB の予約語なので、別名を使う
   return {
     ConditionExpression: "attribute_not_exists(pk) OR #ttl < :now",
@@ -71,7 +83,13 @@ export class DynamoKvStore implements KvStore {
   }
 
   async put(item: KvItem, condition?: PutCondition): Promise<void> {
-    await this.client.send(new PutCommand({ TableName: this.table, Item: item, ...conditionParts(condition) }));
+    try {
+      await this.client.send(new PutCommand({ TableName: this.table, Item: item, ...conditionParts(condition) }));
+    } catch (error) {
+      // 条件の失敗は、メモリ実装と同じ例外にそろえる
+      if (isConditionFailure(error)) throw new Error("ConditionalCheckFailed", { cause: error });
+      throw error;
+    }
   }
 
   async transactWrite(ops: WriteOp[]): Promise<"ok" | "conflict"> {
@@ -92,7 +110,7 @@ export class DynamoKvStore implements KvStore {
     }
   }
 
-  private async *pages(gsi1pk: string, fromSk: string | undefined, count: boolean) {
+  private async *pages(gsi1pk: string, fromSk: string | undefined, count: boolean, limit?: number) {
     let startKey: Record<string, unknown> | undefined;
     do {
       const result = await this.client.send(
@@ -102,6 +120,7 @@ export class DynamoKvStore implements KvStore {
           KeyConditionExpression: fromSk === undefined ? "gsi1pk = :p" : "gsi1pk = :p AND gsi1sk >= :s",
           ExpressionAttributeValues: fromSk === undefined ? { ":p": gsi1pk } : { ":p": gsi1pk, ":s": fromSk },
           ...(count ? { Select: "COUNT" as const } : {}),
+          ...(limit === undefined ? {} : { Limit: limit }),
           ...(startKey ? { ExclusiveStartKey: startKey } : {}),
         }),
       );
@@ -110,10 +129,14 @@ export class DynamoKvStore implements KvStore {
     } while (startKey);
   }
 
-  async queryByGsi1(gsi1pk: string, options: { fromSk?: string } = {}): Promise<KvItem[]> {
+  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; limit?: number } = {}): Promise<KvItem[]> {
     const items: KvItem[] = [];
-    for await (const page of this.pages(gsi1pk, options.fromSk, false)) items.push(...((page.Items ?? []) as KvItem[]));
-    return items;
+    for await (const page of this.pages(gsi1pk, options.fromSk, false, options.limit)) {
+      items.push(...((page.Items ?? []) as KvItem[]));
+      // 1回の応答は 1MB で区切られるので、limit に届くまで、続きを読む
+      if (options.limit !== undefined && items.length >= options.limit) break;
+    }
+    return items.slice(0, options.limit);
   }
 
   async countByGsi1(gsi1pk: string, options: { fromSk?: string } = {}): Promise<number> {

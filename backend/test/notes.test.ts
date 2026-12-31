@@ -25,7 +25,7 @@ describe("議論の記録(OST・API)", () => {
     openQuestions: ["遅刻者への共有はどうする？", ""],
   };
 
-  it("記録を保存でき、運営者はすべて見られる。空の項目は落とす", async () => {
+  it("記録を保存でき、管理者はすべて見られる。空の項目は落とす", async () => {
     const t = await setup();
     const res = await t.save(t.a, NOTES);
     expect(res.statusCode).toBe(200);

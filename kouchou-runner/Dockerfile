@@ -2,7 +2,7 @@
 # 広聴AIは改造せず、固定したコミットのパッケージをそのまま入れる。
 # torch(sentence-transformers)は、ローカルで埋め込みを作るときだけ必要。
 # API で埋め込む設定(is_embedded_at_local: false)では要らないので、入れない。
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
 

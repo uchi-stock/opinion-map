@@ -75,7 +75,7 @@ flowchart TD
 
 </details>
 
-![画面遷移（参加者） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-1.png?101db8346238a0ac102fd60a063d9c6297d587df)
+![画面遷移（参加者） (rendered)](https://raw.githubusercontent.com/uchi-stock/opinion-map/docs-diagrams/latest/screen-flow-1.png?482bc3f510369e6f72bb58d146604db0864a5309)
 
 - 参加者は、ログインなしで使う。
 - 公開中（active）のイベントは、招待URLがなくても、トップページの一覧から入れる。下書きと終了は、一覧に出ない。

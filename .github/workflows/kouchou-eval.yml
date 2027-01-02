@@ -81,7 +81,7 @@ jobs:
           fi
           # Job Summaryに加え、ジョブのログにも出す（API経由で結果を読めるようにする）
           python eval/kouchou/summarize.py "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: 未分類の算出を、アプリのコードで確認する

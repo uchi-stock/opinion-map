@@ -16,7 +16,7 @@
     "dev": "tsx src/localServer.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.0.0",
     "@vitest/coverage-v8": "^2.1.9",
     "esbuild": "^0.28.0",
     "osls": "^4.4.0",

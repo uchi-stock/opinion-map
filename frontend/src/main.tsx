@@ -1,7 +1,4 @@
 import "bootstrap/dist/css/bootstrap.min.css";
-// 共通フォント(M PLUS Rounded 1c)は、外部CDNでなく、npm のパッケージでバンドルする
-import "@fontsource/m-plus-rounded-1c/400.css";
-import "@fontsource/m-plus-rounded-1c/700.css";
 // dev-standards の共通テーマ(symlink。ブートストラップで作る)
 import "./bootstrap-theme.css";
 import "./app.css";
@@ -14,6 +11,18 @@ import UpdateNotifier from "./pwa/UpdateNotifier.jsx";
 
 /** Service Worker は、本番のビルドだけで使う。開発サーバーとデモ版では、キャッシュが邪魔になるため登録しない */
 const USE_SERVICE_WORKER = import.meta.env.PROD && import.meta.env.VITE_DEMO !== "true";
+
+// 共通フォント(M PLUS Rounded 1c)は、外部CDNでなく、npm のパッケージでバンドルする。
+// 日本語フォントの @font-face の宣言は大きいため、最初の CSS に入れず、後から読む(issue #214)。
+// 読めるまで(読めないときも)は、端末のフォントで表示する
+function loadFonts() {
+  Promise.all([
+    import("@fontsource/m-plus-rounded-1c/400.css"),
+    import("@fontsource/m-plus-rounded-1c/700.css"),
+  ]).catch((error: unknown) => {
+    console.warn("フォントを読み込めませんでした", error);
+  });
+}
 
 async function start() {
   let banner: ReactNode = null;
@@ -38,4 +47,5 @@ async function start() {
   );
 }
 
+loadFonts();
 void start();

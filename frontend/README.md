@@ -117,6 +117,7 @@ dev-standards の共通テーマ（`shared/ui/bootstrap-theme.css`）を使う�
 - `src/bootstrap-theme.css` と `src/common-theme.css` は、dev-standards への symlink である。直接は編集しない
 - symlink は、リポジトリのルートで `node dev-standards/scripts/bootstrap.js` を実行すると作られる。定義は `sync-manifest.local.json` にある
 - フォントは、外部CDNを使わず、`@fontsource/m-plus-rounded-1c` で配信ファイルに含める
+- フォントのCSSは、`src/main.tsx` で動的に `import()` し、最初のCSSから分ける。読めるまでは、端末のフォントで表示する
 - ダークモードの切り替え（`data-bs-theme`）は、まだ組み込んでいない
 
 ## PWA（ホーム画面に追加）

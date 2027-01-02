@@ -1,3 +1,10 @@
+## [1.36.5](https://github.com/uchi-stock/opinion-map/compare/v1.36.4...v1.36.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **kouchou:** 分析用のPythonを3.12に戻し、自動更新を固定する ([#259](https://github.com/uchi-stock/opinion-map/issues/259)) ([453700c](https://github.com/uchi-stock/opinion-map/commit/453700c6cc8e745d82a7b5864ee9a0bbbe066dae))
+
 ## [1.36.4](https://github.com/uchi-stock/opinion-map/compare/v1.36.3...v1.36.4) (2027-01-02)
 
 

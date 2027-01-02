@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, request } from "../../api/client.ts";
+import type { LoginResult } from "../../api/types.ts";
 
 /** Google Identity Services のうち、使う部分だけ */
 interface GoogleIdentity {
@@ -34,7 +35,7 @@ function loadScript(): Promise<void> {
 }
 
 /** GoogleのIDトークンを、バックエンドのセッショントークンに交換する。ログイン時の1回だけ使う */
-export function exchangeGoogleIdToken(idToken: string): Promise<{ token: string; email: string }> {
+export function exchangeGoogleIdToken(idToken: string): Promise<LoginResult> {
   return request("/auth/session", { method: "POST", headers: { authorization: `Bearer ${idToken}` } });
 }
 

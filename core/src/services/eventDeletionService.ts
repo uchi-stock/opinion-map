@@ -1,3 +1,4 @@
+import type { EventDeletionResult } from "../api/contract.js";
 import { jstDayKey } from "../lib/dayKey.js";
 import { conflict, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
@@ -80,7 +81,7 @@ export function createEventDeletionService(ctx: ServiceContext, clockMs: () => n
 
   return {
     /** 下書きか終了のイベントを消す。deleted が false なら、残りは定期実行が消す */
-    async remove(eventId: string): Promise<{ deleted: boolean }> {
+    async remove(eventId: string): Promise<EventDeletionResult> {
       const event = await repos.events.get(eventId);
       if (!event) throw notFound("イベント");
       if (event.deletingAt === undefined) {

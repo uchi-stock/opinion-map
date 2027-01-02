@@ -1,4 +1,14 @@
-import type { NotesList, NotesSaveResult, PublicEventList } from "../api/contract.js";
+import type {
+  AdminEvent,
+  AdminEventList,
+  AdminSession,
+  ClientErrorResult,
+  NotesList,
+  NotesSaveResult,
+  PublicEventList,
+  SessionDetail,
+  SessionList,
+} from "../api/contract.js";
 import type { EventRecord } from "../domain/types.js";
 import type { Route, RouteDeps } from "./types.js";
 import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseSessionCreate, parseSessionPatch } from "../domain/validation.js";
@@ -7,7 +17,7 @@ import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseS
 export function eventRoutes(d: RouteDeps): Route[] {
   const { ctx, events, deletion, sessions, opinions, summaries, usage, admins } = d;
   /** 作った管理者のプロフィール画像を、イベントに添える */
-  const withCreatorPictures = async (records: EventRecord[]) => {
+  const withCreatorPictures = async (records: EventRecord[]): Promise<AdminEvent[]> => {
     const pictures = new Map((await admins.list()).map((a) => [a.email, a.picture]));
     return records.map((e) => {
       const picture = e.createdBy ? pictures.get(e.createdBy) : undefined;
@@ -21,14 +31,14 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ body, principal }) => ({
         status: 201,
-        data: await events.create(parseEventCreate(body), principal?.kind === "owner" && principal.email ? principal.email : "(token)"),
+        data: await events.create(parseEventCreate(body), principal?.kind === "owner" && principal.email ? principal.email : "(token)") satisfies AdminEvent,
       }),
     },
     {
       method: "GET",
       pattern: /^\/events$/,
       admin: true,
-      handle: async () => ({ status: 200, data: { events: await withCreatorPictures(await events.list()) } }),
+      handle: async () => ({ status: 200, data: { events: await withCreatorPictures(await events.list()) } satisfies AdminEventList }),
     },
     {
       // 一覧の1件と同じ形
@@ -43,7 +53,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params, body }) => ({
         status: 200,
-        data: await events.update(params["id"]!, parseEventPatch(body)),
+        data: await events.update(params["id"]!, parseEventPatch(body)) satisfies AdminEvent,
       }),
     },
     {
@@ -62,7 +72,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params, body }) => ({
         status: 201,
-        data: await sessions.create(params["id"]!, parseSessionCreate(body)),
+        data: await sessions.create(params["id"]!, parseSessionCreate(body)) satisfies AdminSession,
       }),
     },
     {
@@ -72,7 +82,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       // serverNow は、画面が残り時間を、端末の時計に頼らず出すために使う
       handle: async ({ params }) => ({
         status: 200,
-        data: { sessions: await sessions.listByEvent(params["id"]!), serverNow: ctx.now().toISOString() },
+        data: { sessions: await sessions.listByEvent(params["id"]!), serverNow: ctx.now().toISOString() } satisfies SessionList,
       }),
     },
     {
@@ -82,7 +92,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params }) => ({
         status: 200,
-        data: { session: await sessions.getInEvent(params["id"]!, params["sessionId"]!), serverNow: ctx.now().toISOString() },
+        data: { session: await sessions.getInEvent(params["id"]!, params["sessionId"]!), serverNow: ctx.now().toISOString() } satisfies SessionDetail,
       }),
     },
     {
@@ -91,7 +101,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params, body }) => ({
         status: 200,
-        data: await sessions.update(params["id"]!, parseSessionPatch(body)),
+        data: await sessions.update(params["id"]!, parseSessionPatch(body)) satisfies AdminSession,
       }),
     },
     {
@@ -103,7 +113,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
         const report = parseClientError(body);
         await usage.consume("clientError", "global");
         ctx.log("client_error", { message: report.message, path: report.path });
-        return { status: 202, data: { received: true } };
+        return { status: 202, data: { received: true } satisfies ClientErrorResult };
       },
     },
     {

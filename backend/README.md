@@ -12,6 +12,7 @@ AWS やプロセスに依存する部分だけが、この `backend/` にある�
 
 - `app.ts`: ルーティング、認証、エラーの変換
 - `api/contract.ts`: APIの応答と要求の型。APIの形はここに書き、画面(`frontend/src/api/types.ts`)もここから読む
+  - 分析・案・要約の型は `api/analysisContract.ts` に分け、`contract.ts` から読み直して出す
 - `services/`: ビジネスロジック。永続化の詳細を知らない
 - `repositories/`: 永続化の境界。メモリ実装と、保存先（KvStore）の上に作る実装
 - `domain/`、`analysis/`、`insights/`、`lib/`、`adapters/`: 型、検証、分析と案の基盤、道具

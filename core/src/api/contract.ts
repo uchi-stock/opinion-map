@@ -2,12 +2,15 @@
  * APIの応答と要求の形。サーバー(core)と画面(frontend)の両方が、ここを読む。
  *
  * - 型だけのファイルにする(`export type` と `export interface` だけ。実行時のコードを入れない)
- * - 読み込んでよいのは `domain/types.ts` だけ(サービスやリポジトリは読まない。循環を作らない)
+ * - 読み込んでよいのは `domain/types.ts` と、分けた型のファイル(`analysisContract.ts`)だけ(サービスやリポジトリは読まない。循環を作らない)
  * - 保存する記録の型(`OpinionRecord` など)は、ここから出さない(APIに出さない項目があるため)
  */
-import type { EventStatus, OpinionKind, ProposalStatus, PublicOpinion, SessionFormat, SessionNotes, SessionStatus } from "../domain/types.js";
+import type { EventStatus, OpinionKind, OpinionStatus, ProposalStatus, PublicOpinion, SessionFormat, SessionNotes, SessionStatus } from "../domain/types.js";
 
-export type { EventStatus, OpinionKind, ProposalStatus, PublicOpinion, SessionFormat, SessionNotes, SessionStatus };
+export type { EventStatus, OpinionKind, OpinionStatus, ProposalStatus, PublicOpinion, SessionFormat, SessionNotes, SessionStatus };
+
+// 分析・案・要約の型は、1ファイルが大きくなりすぎないように分けた。読む側は、このファイルから読む
+export type * from "./analysisContract.js";
 
 // --- イベントとテーマ ---
 
@@ -159,122 +162,6 @@ export interface ProposalResult {
   duplicate: boolean;
 }
 
-// --- 分析 ---
-
-export type AnalysisStatus = "queued" | "running" | "succeeded" | "failed";
-
-export interface AnalysisCluster {
-  id: string;
-  /** 階層の深さ。1が最も大きなまとまり */
-  level: number;
-  parentId: string | null;
-  title: string;
-  summary: string;
-  /** 属する元の投稿のID。重複しない。1つの投稿が、複数のクラスタに属してもよい */
-  opinionIds: string[];
-}
-
-/** 検証済みの分析の結果 */
-export interface AnalysisResult {
-  overview: string;
-  clusters: AnalysisCluster[];
-  /** 分析の入力にあったのに、どのクラスタにも入らなかった投稿 */
-  unclassifiedOpinionIds: string[];
-}
-
-export interface PublicAnalysisRun {
-  id: string;
-  sessionId: string;
-  status: AnalysisStatus;
-  requestedAt: string;
-  startedAt?: string;
-  completedAt?: string;
-  providerName: string;
-  /** 再試行の元になった実行のID */
-  retryOf?: string;
-  /** 分析の対象にした投稿の数 */
-  inputCount: number;
-  inputHash: string;
-  /** 実行を始めたあとに増えた投稿の数 */
-  newOpinionCount: number;
-  error?: { code: string; summary: string };
-  /** 完了した実行だけが、結果を持つ。一覧では含めない */
-  result?: AnalysisResult;
-}
-
-export interface AnalysisRunList {
-  analyses: PublicAnalysisRun[];
-}
-
-// --- 議論の材料(AIの案) ---
-
-/** 議論の材料。どれも、AIの案であり、事実や合意を表さない */
-export interface InsightContent {
-  /** 共通している点。「一致している」ことは意味しない */
-  commonPoints: string[];
-  /** 意見どうしの違い */
-  differences: string[];
-  /** 前提の違い（同じ言葉でも、前提が違うために食い違う点） */
-  premiseDifferences: string[];
-  /** 議論の問いの案 */
-  questions: string[];
-}
-
-/** 管理者向けの、1つのクラスタの案 */
-export interface Insight {
-  id: string;
-  analysisRunId: string;
-  sessionId: string;
-  clusterId: string;
-  providerName: string;
-  createdAt: string;
-  updatedAt: string;
-  /** AIの出力。変更しない */
-  ai: InsightContent;
-  /** 管理者の編集。AIの出力とは別に持つ */
-  edited?: InsightContent;
-  /** 管理者が採用したか。自動では、採用されない */
-  approved: boolean;
-  approvedAt?: string;
-}
-
-export interface InsightList {
-  insights: Insight[];
-}
-
-export interface InsightUpdateRequest {
-  edited?: InsightContent;
-  approved?: boolean;
-}
-
-// --- 要約 ---
-
-/** 参加者に見せる要約。管理者が公開したものだけで、AIの出力を、許可した項目だけ返す */
-export interface PublicSummary {
-  published: true;
-  overview: string;
-  completedAt?: string;
-  /** 分析のあとに増えた投稿の数。要約が古いかどうかの目安 */
-  newOpinionCount: number;
-  clusters: {
-    id: string;
-    level: number;
-    parentId: string | null;
-    title: string;
-    summary: string;
-    opinionCount: number;
-    /** 元の投稿へたどるためのID。意見を参加者に見せない設定のときは、返さない */
-    opinionIds?: string[];
-  }[];
-  unclassifiedCount: number;
-  unclassifiedOpinionIds?: string[];
-  /** 管理者が採用した案だけ。編集があれば、編集後 */
-  insights: { clusterId: string; content: InsightContent }[];
-}
-
-/** 公開されていなければ、公開の有無だけを返す */
-export type PublicSummaryResponse = { published: false } | PublicSummary;
-
 // --- 議論の記録(OST) ---
 
 export interface NotesEntry {
@@ -298,4 +185,180 @@ export interface NotesSaveRequest {
 export interface NotesSaveResult {
   notes: SessionNotes;
   published: boolean;
+}
+
+// --- 稼働の確認と、画面のエラーの報告 ---
+
+export interface HealthResult {
+  status: "ok";
+}
+
+export interface ClientErrorResult {
+  received: true;
+}
+
+// --- 管理者: ログインと、管理者の一覧 ---
+
+/** Googleのトークンと交換した、管理者のセッション */
+export interface LoginResult {
+  token: string;
+  email: string;
+  expiresAt: string;
+}
+
+/** ログイン中のアカウント */
+export interface Me {
+  role: "owner";
+  email?: string;
+  picture?: string;
+}
+
+export interface AdminAccount {
+  email: string;
+  addedAt: string;
+  /** 追加した管理者のメール。初期登録は "(seed)" */
+  addedBy: string;
+  /** Google のプロフィール画像のURL。ログインしたことがない管理者には無い */
+  picture?: string;
+}
+
+export interface AdminAccountList {
+  admins: AdminAccount[];
+}
+
+export interface AdminRemoveResult {
+  removed: true;
+}
+
+// --- 管理者: イベント ---
+
+/** 管理者向けのイベント。いまは、保存する記録と同じ項目に、作成者の画像を加えた形 */
+export interface AdminEvent {
+  id: string;
+  name: string;
+  description: string;
+  status: EventStatus;
+  /** 古い形の、開くテーマの指定 */
+  currentSessionId?: string;
+  openSessionIds?: string[];
+  acceptingProposals?: boolean;
+  showPendingProposals?: boolean;
+  /** 作った管理者のメール。トークンで作ったときは "(token)"。以前のイベントには無い */
+  createdBy?: string;
+  /** 削除の途中のとき、削除を始めた時刻。変更は受け付けない */
+  deletingAt?: string;
+  /** 作った管理者のプロフィール画像のURL(一覧と、1件の取得のときだけ) */
+  creatorPicture?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminEventList {
+  events: AdminEvent[];
+}
+
+export interface EventCreateRequest {
+  name: string;
+  description?: string;
+}
+
+export interface EventUpdateRequest {
+  name?: string;
+  description?: string;
+  status?: EventStatus;
+  /** 古い形の指定。null で解除する */
+  currentSessionId?: string | null;
+  /** null で解除する(公開中のテーマすべてが開く) */
+  openSessionIds?: string[] | null;
+  acceptingProposals?: boolean;
+  showPendingProposals?: boolean;
+}
+
+export interface EventDeletionResult {
+  /** false なら、残りはサーバーが続けて消す */
+  deleted: boolean;
+}
+
+// --- 管理者: テーマ ---
+
+/** 管理者向けのテーマ。いまは、保存する記録と同じ項目を持つ */
+export interface AdminSession {
+  id: string;
+  eventId: string;
+  title: string;
+  prompt: string;
+  format: SessionFormat;
+  status: SessionStatus;
+  showOpinionsToParticipants: boolean;
+  notes?: SessionNotes;
+  notesPublished?: boolean;
+  summaryPublished?: boolean;
+  /** 制限時間(秒)。任意 */
+  timerSeconds?: number;
+  /** 公開中にした時点で決まる、締め切り(ISO) */
+  deadlineAt?: string;
+  /** 更新のたびに増える番号。無ければ 0 */
+  version?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** テーマの一覧。serverNow は、残り時間を出すための、サーバーの現在時刻(ISO) */
+export interface SessionList {
+  sessions: AdminSession[];
+  serverNow: string;
+}
+
+/** テーマ1件。serverNow は、一覧と同じ */
+export interface SessionDetail {
+  session: AdminSession;
+  serverNow: string;
+}
+
+export interface SessionCreateRequest {
+  title: string;
+  prompt: string;
+  /** 省くと "workshop" */
+  format?: SessionFormat;
+  /** 省くと true */
+  showOpinionsToParticipants?: boolean;
+  timerSeconds?: number | null;
+}
+
+export interface SessionUpdateRequest {
+  title?: string;
+  prompt?: string;
+  format?: SessionFormat;
+  status?: SessionStatus;
+  showOpinionsToParticipants?: boolean;
+  summaryPublished?: boolean;
+  /** 制限時間(秒)。null で解除する */
+  timerSeconds?: number | null;
+}
+
+// --- 管理者: 投稿の管理、提案の判断、利用状況 ---
+
+export interface ModerationRequest {
+  status: OpinionStatus;
+}
+
+export interface ModerationResult {
+  id: string;
+  status: OpinionStatus;
+}
+
+export type ProposalDecisionRequest = { status: "approved" | "rejected" } | { status: "merged"; intoSessionId: string };
+
+export interface ProposalDecisionResult {
+  proposal: Proposal;
+  /** 承認でできたテーマ。却下・統合では無い */
+  session?: AdminSession;
+}
+
+/** AIの利用の、イベントごと・1日あたりの使用量と上限 */
+export interface UsageSummary {
+  day: string;
+  resetsAt: string;
+  analysis: { used: number; limit: number };
+  insight: { used: number; limit: number };
 }

@@ -1,36 +1,36 @@
 import { request } from "./client.ts";
 import type {
+  AdminAccount,
+  AdminAccountList,
+  AdminEventList,
+  AdminOpinionList,
   AnalysisRun,
   AnalysisRunList,
+  EventCreateRequest,
+  EventDeletionResult,
   EventRecord,
-  EventStatus,
+  EventUpdateRequest,
   Insight,
   InsightList,
   InsightUpdateRequest,
   Me,
-  AdminAccount,
-  UsageSummary,
+  ModerationRequest,
+  ModerationResult,
   NotesEntry,
   NotesList,
   NotesSaveRequest,
   NotesSaveResult,
   Proposal,
+  ProposalDecisionRequest,
+  ProposalDecisionResult,
   ProposalList,
-  AdminOpinionList,
+  SessionCreateRequest,
   SessionDetail,
-  SessionFormat,
   SessionList,
   SessionRecord,
-  SessionStatus,
+  SessionUpdateRequest,
+  UsageSummary,
 } from "./types.ts";
-
-export interface SessionInput {
-  title: string;
-  prompt: string;
-  format: SessionFormat;
-  showOpinionsToParticipants: boolean;
-  timerSeconds?: number;
-}
 
 /** 管理者向けのAPI。すべてのリクエストに、管理者のトークン（合言葉）を付ける */
 export function createAdminApi(token: string) {
@@ -44,29 +44,19 @@ export function createAdminApi(token: string) {
       return send("GET", "/me");
     },
     async listEvents(): Promise<EventRecord[]> {
-      return (await send<{ events: EventRecord[] }>("GET", "/events")).events;
+      return (await send<AdminEventList>("GET", "/events")).events;
     },
     getEvent(id: string): Promise<EventRecord> {
       return send("GET", `/events/${enc(id)}`);
     },
-    createEvent(input: { name: string; description: string }): Promise<EventRecord> {
+    createEvent(input: EventCreateRequest): Promise<EventRecord> {
       return send("POST", "/events", input);
     },
-    updateEvent(
-      id: string,
-      patch: Partial<{
-        name: string;
-        description: string;
-        status: EventStatus;
-        openSessionIds: string[] | null;
-        acceptingProposals: boolean;
-        showPendingProposals: boolean;
-      }>,
-    ): Promise<EventRecord> {
+    updateEvent(id: string, patch: EventUpdateRequest): Promise<EventRecord> {
       return send("PATCH", `/events/${enc(id)}`, patch);
     },
     /** 下書きか終了のイベントを、属するものごと消す。deleted が false なら、残りはサーバーが続けて消す */
-    deleteEvent(id: string): Promise<{ deleted: boolean }> {
+    deleteEvent(id: string): Promise<EventDeletionResult> {
       return send("DELETE", `/events/${enc(id)}`);
     },
     listSessions(eventId: string): Promise<SessionList> {
@@ -76,13 +66,10 @@ export function createAdminApi(token: string) {
     getEventSession(eventId: string, sessionId: string): Promise<SessionDetail> {
       return send("GET", `/events/${enc(eventId)}/sessions/${enc(sessionId)}`);
     },
-    createSession(eventId: string, input: SessionInput): Promise<SessionRecord> {
+    createSession(eventId: string, input: SessionCreateRequest): Promise<SessionRecord> {
       return send("POST", `/events/${enc(eventId)}/sessions`, input);
     },
-    updateSession(
-      id: string,
-      patch: Partial<Omit<SessionInput, "timerSeconds"> & { status: SessionStatus; summaryPublished: boolean; timerSeconds: number | null }>,
-    ): Promise<SessionRecord> {
+    updateSession(id: string, patch: SessionUpdateRequest): Promise<SessionRecord> {
       return send("PATCH", `/sessions/${enc(id)}`, patch);
     },
     listOpinions(sessionId: string): Promise<AdminOpinionList> {
@@ -91,8 +78,8 @@ export function createAdminApi(token: string) {
     async listAnalyses(sessionId: string): Promise<AnalysisRun[]> {
       return (await send<AnalysisRunList>("GET", `/sessions/${enc(sessionId)}/analyses`)).analyses;
     },
-    moderateOpinion(id: string, status: "active" | "hidden" | "deleted"): Promise<{ id: string; status: string }> {
-      return send("POST", `/opinions/${enc(id)}/moderation`, { status });
+    moderateOpinion(id: string, status: ModerationRequest["status"]): Promise<ModerationResult> {
+      return send("POST", `/opinions/${enc(id)}/moderation`, { status } satisfies ModerationRequest);
     },
     async listInsights(analysisId: string): Promise<Insight[]> {
       return (await send<InsightList>("GET", `/analyses/${enc(analysisId)}/insights`)).insights;
@@ -115,14 +102,11 @@ export function createAdminApi(token: string) {
     async listProposals(eventId: string): Promise<Proposal[]> {
       return (await send<ProposalList>("GET", `/events/${enc(eventId)}/proposals`)).proposals;
     },
-    decideProposal(
-      id: string,
-      decision: { status: "approved" | "rejected" } | { status: "merged"; intoSessionId: string },
-    ): Promise<{ proposal: Proposal }> {
+    decideProposal(id: string, decision: ProposalDecisionRequest): Promise<ProposalDecisionResult> {
       return send("POST", `/proposals/${enc(id)}/decision`, decision);
     },
     async listAdmins(): Promise<AdminAccount[]> {
-      return (await send<{ admins: AdminAccount[] }>("GET", "/admins")).admins;
+      return (await send<AdminAccountList>("GET", "/admins")).admins;
     },
     addAdmin(email: string): Promise<AdminAccount> {
       return send("POST", "/admins", { email });

@@ -1,3 +1,4 @@
+import type { UsageSummary } from "../api/contract.js";
 import { jstDayKey, nextJstMidnightIso } from "../lib/dayKey.js";
 import { AppError } from "../lib/errors.js";
 import { sha256Hex } from "../lib/hash.js";
@@ -76,7 +77,7 @@ export function createUsageService(ctx: ServiceContext, limits: DailyLimits = DE
       if (used >= limits[kind]) throw tooMany(kind);
     },
 
-    async summary(eventId: string) {
+    async summary(eventId: string): Promise<UsageSummary> {
       const day = jstDayKey(ctx.now());
       const [analysis, insight] = await Promise.all([
         ctx.repos.usage.used(usageScope("analysis", eventId), day),

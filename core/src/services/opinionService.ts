@@ -1,5 +1,5 @@
 import { toPublicOpinion, type EventRecord, type OpinionRecord, type PublicOpinion, type SessionRecord } from "../domain/types.js";
-import type { AdminOpinion, OpinionList, PublicEvent, PublicEventSummary, PublicSession, ReactionResult } from "../api/contract.js";
+import type { AdminOpinion, ModerationResult, OpinionList, PublicEvent, PublicEventSummary, PublicSession, ReactionResult } from "../api/contract.js";
 import type { OpinionInput } from "../domain/validation.js";
 import { AppError, forbidden, notFound } from "../lib/errors.js";
 import { safeEqual } from "../lib/auth.js";
@@ -282,7 +282,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
     },
 
     /** 管理者による、非表示・再表示・削除。削除は元に戻せない */
-    async moderate(id: string, status: ModerationStatus): Promise<{ id: string; status: ModerationStatus }> {
+    async moderate(id: string, status: ModerationStatus): Promise<ModerationResult> {
       const opinion = await ctx.repos.opinions.get(id);
       if (!opinion || opinion.status === "deleted") throw notFound("投稿");
       await assertSessionNotDeleting(ctx, opinion.sessionId);

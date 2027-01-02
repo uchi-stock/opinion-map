@@ -1,0 +1,68 @@
+diff --git a/.github/workflows/tmp-purge-operator-tokens.yml b/.github/workflows/tmp-purge-operator-tokens.yml
+new file mode 100644
+index 0000000..df67d30
+--- /dev/null
++++ b/.github/workflows/tmp-purge-operator-tokens.yml
+@@ -0,0 +1,62 @@
++name: 運営者トークンの記録を消す(一時)
++run-name: 運営者トークンの記録を消す(一時) (${{ inputs.mode }})
++
++# 一時的なワークフロー。イシュー #218、作成日 2027-01-02。
++# 廃止した運営者トークンの記録(pk が OPTOKEN# と OPTOKENHASH# で始まる項目)を、本番の DynamoDB から消す。
++# 手順: count で数えて、件数をイシューに書く → delete で消す → もう一度 count で 0 件を確かめる。
++# 0件を確かめたら、このファイルと backend/scripts/purgeOperatorTokens.ts(とそのテスト)を消す。
++# 公開のリポジトリなので、ログと Job Summary には、件数だけを出す。
++# 必要な Secrets: AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY(デプロイと同じ)
++on:
++  workflow_dispatch:
++    inputs:
++      mode:
++        description: "count は数えるだけ。delete は消す"
++        type: choice
++        options:
++          - count
++          - delete
++        default: count
++        required: true
++
++permissions:
++  contents: read
++
++concurrency:
++  group: tmp-purge-operator-tokens
++  cancel-in-progress: false
++
++jobs:
++  purge:
++    name: "数える・消す"
++    # 本番のデータを扱うので、main のコードだけで動かす
++    if: github.ref == 'refs/heads/main'
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    env:
++      AWS_REGION: ${{ vars.AWS_REGION || 'ap-northeast-1' }}
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-node@v7
++        with:
++          node-version: "22"
++          cache: npm
++          cache-dependency-path: package-lock.json
++
++      - name: 依存パッケージをインストールする
++        run: npm ci
++
++      - name: 数える・消す
++        working-directory: backend
++        # pipefail を有効にして、tee の前の失敗を、失敗にする
++        shell: bash
++        env:
++          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
++          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++          MODE: ${{ inputs.mode }}
++        run: |
++          # テーブル名は、cd.yml と同じく、CloudFormation の出力から取る
++          TABLE_NAME=$(aws cloudformation describe-stacks --stack-name opinion-map-prod \
++            --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
++          export TABLE_NAME
++          npx --no-install tsx scripts/purgeOperatorTokens.ts | tee -a "$GITHUB_STEP_SUMMARY"

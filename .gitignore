@@ -55,3 +55,6 @@ dist-demo/
 e2e-screenshots/
 playwright-report/
 test-results/
+
+# Lighthouse CI の出力
+.lighthouseci/

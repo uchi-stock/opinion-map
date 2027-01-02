@@ -1,13 +1,7 @@
 import { hashInput, validateResult, AnalysisOutputError } from "../analysis/validation.js";
-import type {
-  AnalysisOpinion,
-  AnalysisProvider,
-  AnalysisResult,
-  AnalysisRunRecord,
-  AnalysisRunSummary,
-  AnalysisStatus,
-} from "../analysis/types.js";
+import type { AnalysisOpinion, AnalysisProvider, AnalysisRunRecord, AnalysisRunSummary } from "../analysis/types.js";
 import { inputOpinionIds, MAX_ANALYSIS_OPINIONS } from "../analysis/types.js";
+import type { PublicAnalysisRun } from "../api/contract.js";
 import { AppError, badRequest, conflict, notFound } from "../lib/errors.js";
 import type { ServiceContext } from "./context.js";
 import { assertSessionNotDeleting } from "./deletionGuard.js";
@@ -15,25 +9,6 @@ import type { UsageService } from "./usageService.js";
 
 /** 分析の実行の上限時間。これを超えて終わらない実行は、失敗として扱う */
 export const DEFAULT_ANALYSIS_TIMEOUT_MS = 30 * 60 * 1000;
-
-export interface PublicAnalysisRun {
-  id: string;
-  sessionId: string;
-  status: AnalysisStatus;
-  requestedAt: string;
-  startedAt?: string;
-  completedAt?: string;
-  providerName: string;
-  retryOf?: string;
-  /** 分析の対象にした投稿の数 */
-  inputCount: number;
-  inputHash: string;
-  /** 実行を始めたあとに増えた投稿の数 */
-  newOpinionCount: number;
-  error?: { code: string; summary: string };
-  /** 完了した実行だけが、結果を持つ。一覧では含めない */
-  result?: AnalysisResult;
-}
 
 /** エラーの説明を、短くする。投稿の本文が含まれないよう、長さを抑える */
 function summarize(error: unknown): string {

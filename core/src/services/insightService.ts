@@ -1,6 +1,7 @@
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { AppError } from "../lib/errors.js";
-import type { InsightContent, InsightProvider, InsightRecord } from "../insights/types.js";
+import type { Insight, InsightContent } from "../api/contract.js";
+import type { InsightProvider, InsightRecord } from "../insights/types.js";
 import { validateInsightContent } from "../insights/validation.js";
 import type { ServiceContext } from "./context.js";
 import { assertSessionNotDeleting } from "./deletionGuard.js";
@@ -18,7 +19,7 @@ export function createInsightService(ctx: ServiceContext, provider: InsightProvi
      * 出力は検証し、正しくなければ保存しない（そのまま見せない）。
      * 作った案は、採用されていない状態で保存する。
      */
-    async generate(analysisId: string, clusterId: string): Promise<InsightRecord> {
+    async generate(analysisId: string, clusterId: string): Promise<Insight> {
       const run = await ctx.repos.analyses.get(analysisId);
       if (!run) throw notFound("分析");
       if (run.status !== "succeeded" || !run.result) {
@@ -67,12 +68,12 @@ export function createInsightService(ctx: ServiceContext, provider: InsightProvi
       return record;
     },
 
-    list(analysisId: string): Promise<InsightRecord[]> {
+    list(analysisId: string): Promise<Insight[]> {
       return ctx.repos.insights.listByAnalysis(analysisId);
     },
 
     /** 編集内容と採用の可否を保存する。AIの出力（ai）は、変えない */
-    async update(id: string, patch: InsightPatch): Promise<InsightRecord> {
+    async update(id: string, patch: InsightPatch): Promise<Insight> {
       const current = await ctx.repos.insights.get(id);
       if (!current) throw notFound("案");
       await assertSessionNotDeleting(ctx, current.sessionId);

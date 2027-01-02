@@ -191,6 +191,76 @@ resources:
         ComparisonOperator: GreaterThanOrEqualToThreshold
         TreatMissingData: notBreaching
         AlarmActions: [!Ref AlertTopic]
+    # 締め切り後の自動の分析を、始められなかった(ログの出来事 timer_analysis_failed。理由は code)
+    TimerAnalysisFailedMetricFilter:
+      Type: AWS::Logs::MetricFilter
+      Properties:
+        LogGroupName: !Ref ApiLogGroup
+        FilterPattern: '{ $.event = "timer_analysis_failed" }'
+        MetricTransformations:
+          - MetricNamespace: OpinionMap
+            MetricName: TimerAnalysisFailed
+            MetricValue: "1"
+    TimerAnalysisFailedAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: "締め切り後の、自動の分析を始められませんでした。まず CloudWatch Logs の /aws/lambda/${self:service}-${self:provider.stage}-api で、timer_analysis_failed の code(理由)を見てください"
+        Namespace: OpinionMap
+        MetricName: TimerAnalysisFailed
+        Statistic: Sum
+        Period: 900
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions: [!Ref AlertTopic]
+    # 付箋の候補を作れなかった(ログの出来事 transcript_failed)。少数では通知しない
+    TranscriptFailedMetricFilter:
+      Type: AWS::Logs::MetricFilter
+      Properties:
+        LogGroupName: !Ref ApiLogGroup
+        FilterPattern: '{ $.event = "transcript_failed" }'
+        MetricTransformations:
+          - MetricNamespace: OpinionMap
+            MetricName: TranscriptFailed
+            MetricValue: "1"
+    TranscriptFailedAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: "付箋の候補を作る処理が、続けて失敗しています。まず CloudWatch Logs の /aws/lambda/${self:service}-${self:provider.stage}-api で、transcript_failed の code(理由)を見てください"
+        Namespace: OpinionMap
+        MetricName: TranscriptFailed
+        Statistic: Sum
+        Period: 900
+        EvaluationPeriods: 1
+        Threshold: 5
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions: [!Ref AlertTopic]
+    # 定期実行が止まった(ログの出来事 timer_swept が出ない)。
+    # Lambda の Invocations は、HTTP の呼び出しも数えるので使わない。データが無いことも、異常とする
+    TimerSweptMetricFilter:
+      Type: AWS::Logs::MetricFilter
+      Properties:
+        LogGroupName: !Ref ApiLogGroup
+        FilterPattern: '{ $.event = "timer_swept" }'
+        MetricTransformations:
+          - MetricNamespace: OpinionMap
+            MetricName: TimerSwept
+            MetricValue: "1"
+    TimerStoppedAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: "締め切りの定期実行(1分ごと)が、15分間、一度も終わっていません。まず CloudWatch Logs の /aws/lambda/${self:service}-${self:provider.stage}-api でエラーを見て、次に EventBridge のルールが有効かを見てください"
+        Namespace: OpinionMap
+        MetricName: TimerSwept
+        Statistic: Sum
+        Period: 900
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: LessThanThreshold
+        TreatMissingData: breaching
+        AlarmActions: [!Ref AlertTopic]
     Table:
       Type: AWS::DynamoDB::Table
       # データを失わないよう、スタックを消しても残す

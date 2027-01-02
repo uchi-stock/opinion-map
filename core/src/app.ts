@@ -221,6 +221,8 @@ export function createApp(options: AppOptions) {
   const sweepTimers = async () => {
     const closed = await timer.sweep();
     await deletion.sweep();
+    // 定期実行が動いていることの記録。途中で失敗したら出ないので、止まった警報が知らせる
+    ctx.log("timer_swept", { closed });
     return closed;
   };
 

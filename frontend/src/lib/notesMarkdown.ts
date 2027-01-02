@@ -6,7 +6,7 @@ import type { NotesEntry } from "../api/types.ts";
  */
 export function notesToMarkdown(eventName: string, entries: NotesEntry[]): string {
   // eslint-disable-next-line sonarjs/slow-regex -- 入力は、サーバーが長さを制限した記録の項目
-  const oneLine = (s: string) => s.replace(/\s*\n\s*/g, " ").trim();
+  const oneLine = (s: string) => s.split("\n").map((line) => line.trim()).filter(Boolean).join(" ");
   const lines: string[] = [`# ${oneLine(eventName)}`, ""];
   for (const entry of entries) {
     lines.push(`## ${oneLine(entry.title)}`, "");

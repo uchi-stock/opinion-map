@@ -3,7 +3,10 @@ import type { AdminRecord } from "../domain/types.js";
 import type { ServiceContext } from "./context.js";
 
 // eslint-disable-next-line sonarjs/slow-regex -- 検証の前に、長さを MAX_EMAIL(254)以下に絞る
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ADDRESS_PATTERN = /^[^\s@]+@[^\s@]+$/;
+
+/** 空白が無く、@が1つで、ドメインの途中にドットがある */
+const isEmail = (value: string) => ADDRESS_PATTERN.test(value) && value.split("@")[1]!.slice(1, -1).includes(".");
 const MAX_EMAIL = 254;
 export const SEED_ADDED_BY = "(seed)";
 
@@ -52,7 +55,7 @@ export function createAdminService(ctx: ServiceContext, seedEmails: readonly str
     async add(rawEmail: unknown, addedBy: string): Promise<AdminRecord> {
       if (typeof rawEmail !== "string") throw badRequest("invalid_email", "メールアドレスを入力してください");
       const email = normalizeEmail(rawEmail);
-      if (email.length > MAX_EMAIL || !EMAIL_PATTERN.test(email)) {
+      if (email.length > MAX_EMAIL || !isEmail(email)) {
         throw badRequest("invalid_email", "メールアドレスの形式が正しくありません");
       }
       await seedIfEmpty();

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecordScreen } from "../src/components/participant/RecordScreen.tsx";
@@ -116,5 +116,41 @@ describe("RecordScreen（話した内容から付箋を作る）", () => {
     expect(screen.getByText("現在、投稿を受け付けていません。")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "付箋の候補を作る" })).toBeDisabled();
     expect(within(document.body).queryByRole("button", { name: "選んだ付箋を投稿する" })).toBeNull();
+  });
+});
+
+describe("RecordScreen: 録音の操作と失敗", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("録音中は状態を出し、マイクが使えないときは理由を出す", async () => {
+    const started: { onerror?: (e: { error: string }) => void; onend?: () => void }[] = [];
+    vi.stubGlobal(
+      "SpeechRecognition",
+      class {
+        onerror?: (e: { error: string }) => void;
+        onend?: () => void;
+        start() {
+          started.push(this);
+        }
+        stop() {}
+      },
+    );
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "録音を始める" }));
+    expect(screen.getByText("録音しています。話した内容を、文字にしています。")).toBeInTheDocument();
+    act(() => {
+      started[0]!.onerror!({ error: "not-allowed" });
+      started[0]!.onend?.();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("マイクの使用が許可されていません");
+    expect(screen.getByRole("button", { name: "録音を始める" })).toBeInTheDocument();
+  });
+
+  it("通信そのものに失敗したときは、決まった案内を出す", async () => {
+    const { user, fetchMock } = setup();
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await user.type(screen.getByRole("textbox"), "駅の話");
+    await user.click(screen.getByRole("button", { name: /付箋の候補を作る|🪄/ }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

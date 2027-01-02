@@ -1,18 +1,12 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REFRESH_INTERVAL_MS } from "../src/lib/useVisiblePolling.ts";
 import { ParticipantPage } from "../src/pages/ParticipantPage.tsx";
 import { json, opinion, SESSION, stubFetch } from "./helpers.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  window.localStorage.clear();
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  window.history.replaceState(null, "", "/");
 });
 
 /** 時計を、読み直しの間隔より少し先まで進める */

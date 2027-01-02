@@ -1,15 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ParticipantPage } from "../src/pages/ParticipantPage.tsx";
 import type { OpinionKind } from "../src/api/types.ts";
 import { json, opinion, postCalls, SESSION, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  // 投稿画面(#post)の状態を、次のテストに持ち越さない
-  window.history.replaceState(null, "", "/");
-});
 
 /** 「投稿する」のリンクから、投稿画面を開く */
 async function openPost(user: ReturnType<typeof userEvent.setup>) {

@@ -1,16 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MyOpinionActions } from "../src/components/MyOpinionActions.tsx";
 import { forgetMyOpinion, loadMyOpinions, newEditKey, rememberMyOpinion } from "../src/lib/myOpinions.ts";
 import { json, opinion, stubFetch } from "./helpers.ts";
 
 const KEY = "k".repeat(22);
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  window.localStorage.clear();
-});
 
 describe("MyOpinionActions", () => {
   it("編集すると、鍵を付けて送り、更新後の投稿を渡す", async () => {

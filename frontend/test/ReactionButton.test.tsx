@@ -1,13 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ReactionButton } from "../src/components/ReactionButton.tsx";
 import { json } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  window.localStorage.clear();
-});
 
 describe("ReactionButton", () => {
   it("押すと付き、数が更新される。もう一度押すと外れる", async () => {

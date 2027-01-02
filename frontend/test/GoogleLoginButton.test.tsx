@@ -17,7 +17,6 @@ function fakeGoogle() {
 
 afterEach(() => {
   delete window.google;
-  vi.unstubAllGlobals();
 });
 
 describe("GoogleLoginButton", () => {

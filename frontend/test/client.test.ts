@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ApiError, getSession, listOpinions, postOpinion } from "../src/api/client.ts";
 import { json, SESSION, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("APIクライアント", () => {
   it("テーマを取得する", async () => {

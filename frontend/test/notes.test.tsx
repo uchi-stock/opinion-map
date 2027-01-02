@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AdminApi } from "../src/api/admin.ts";
 import type { NotesEntry } from "../src/api/types.ts";
 import { NotesEditor } from "../src/components/admin/NotesEditor.tsx";
@@ -8,10 +8,6 @@ import { NotesOverview } from "../src/components/admin/NotesOverview.tsx";
 import { PublishedNotes } from "../src/components/PublishedNotes.tsx";
 import { notesToMarkdown } from "../src/lib/notesMarkdown.ts";
 import { json, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const at = "2026-01-01T00:00:00.000Z";
 const entry = (over: Partial<NotesEntry> = {}): NotesEntry => ({

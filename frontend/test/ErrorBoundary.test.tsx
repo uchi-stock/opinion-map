@@ -1,14 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { reportClientError } from "../src/api/client.ts";
 import { ErrorBoundary } from "../src/components/ErrorBoundary.tsx";
 import { json, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 function Boom(): never {
   throw new Error("描画で失敗");
@@ -33,7 +28,6 @@ describe("ErrorBoundary", () => {
     expect(body.message).toBe("Error: 描画で失敗");
     expect(body.path).toBe("/e/abc");
     expect(String(init.body)).not.toContain("secret");
-    window.history.replaceState(null, "", "/");
   });
 
   it("エラーが無ければ、そのまま中身を出す", () => {

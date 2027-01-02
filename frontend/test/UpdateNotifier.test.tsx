@@ -1,6 +1,6 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import UpdateNotifier from "../src/pwa/UpdateNotifier.jsx";
 
 /** navigator.serviceWorker の代わり。controllerchange を、テストから起こせる */
@@ -16,12 +16,6 @@ function stubServiceWorker(controller: object | null) {
   });
   return { fire: () => listeners.forEach((fn) => fn()), count: () => listeners.size };
 }
-
-afterEach(() => {
-  // 画面の片付け(監視の解除で navigator.serviceWorker を使う)を、スタブを戻す前に行う
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe("更新の通知", () => {
   it("すでに Service Worker の下で開いていたとき、新しい版に切り替わったら、再読み込みを促す", async () => {

@@ -1,15 +1,10 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RecordScreen } from "../src/components/participant/RecordScreen.tsx";
 import { getVoterId } from "../src/lib/reactions.ts";
 import { loadTranscriptDraft } from "../src/lib/transcriptDraft.ts";
 import { json, opinion, postCalls, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  window.localStorage.clear();
-});
 
 function setup(over: Partial<Parameters<typeof RecordScreen>[0]> = {}) {
   const onBack = vi.fn();
@@ -34,8 +29,6 @@ function setup(over: Partial<Parameters<typeof RecordScreen>[0]> = {}) {
 }
 
 describe("RecordScreen（話した内容から付箋を作る）", () => {
-  beforeEach(() => window.localStorage.clear());
-
   it("音声の扱いを説明する。録音に対応していないときは、文字で入れるよう案内する", () => {
     setup();
     expect(screen.getByText(/サーバーには送りません/)).toBeInTheDocument();
@@ -120,8 +113,6 @@ describe("RecordScreen（話した内容から付箋を作る）", () => {
 });
 
 describe("RecordScreen: 録音の操作と失敗", () => {
-  beforeEach(() => window.localStorage.clear());
-
   it("録音中は状態を出し、マイクが使えないときは理由を出す", async () => {
     const started: { onerror?: (e: { error: string }) => void; onend?: () => void }[] = [];
     vi.stubGlobal(

@@ -137,15 +137,6 @@ function fakeAdminBackend(
   return { state, calls, mock };
 }
 
-beforeEach(() => {
-  window.localStorage.clear();
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  // 意見の管理の画面(#manage)の状態を、次のテストに持ち越さない
-  window.history.replaceState(null, "", "/");
-});
-
 describe("管理者のトークン（合言葉）の保存", () => {
   it("保存・読み出し・削除ができる", () => {
     expect(loadAdminToken()).toBeNull();
@@ -763,7 +754,6 @@ describe("テーマの画面: ボードの自動更新", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
   afterEach(() => {
-    vi.useRealTimers();
     delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
   });
 
@@ -849,9 +839,6 @@ describe("テーマの画面: 残り時間", () => {
     vi.setSystemTime(new Date(at));
   });
   afterEach(() => {
-    // 見張り(spy)を外してから、本物のタイマーに戻す。逆順だと、偽のタイマーが残る
-    vi.restoreAllMocks();
-    vi.useRealTimers();
     delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
   });
 
@@ -874,6 +861,8 @@ describe("テーマの画面: 残り時間", () => {
     const { state } = backendWithDeadline(600);
     render(<AdminSessionPage eventId="e1" sessionId="s1" />);
     await screen.findByRole("timer");
+    // 表示された直後は、タイマーを作る副作用がまだ動いていないことがある。先に動かしてから、見張る
+    await act(async () => {});
     const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
     const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
     // 自動の読み直しで、画面が描き直される

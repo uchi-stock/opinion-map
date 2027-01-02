@@ -1,6 +1,6 @@
 {
   "name": "opinion-map",
-  "version": "1.36.1",
+  "version": "1.36.2",
   "private": true,
   "workspaces": [
     "frontend",

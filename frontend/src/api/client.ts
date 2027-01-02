@@ -1,5 +1,6 @@
 import type {
   NotesEntry,
+  NotesList,
   OpinionCandidate,
   OpinionCandidateList,
   OpinionDeleteResult,
@@ -74,7 +75,7 @@ export function getPublicEvent(eventId: string): Promise<PublicEvent> {
 }
 
 export async function listNotes(eventId: string): Promise<NotesEntry[]> {
-  return (await request<{ notes: NotesEntry[] }>(`/events/${enc(eventId)}/notes`)).notes;
+  return (await request<NotesList>(`/events/${enc(eventId)}/notes`)).notes;
 }
 
 export function getPublicSummary(sessionId: string): Promise<PublicSummaryResponse> {

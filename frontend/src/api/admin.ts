@@ -1,15 +1,19 @@
 import { request } from "./client.ts";
 import type {
   AnalysisRun,
+  AnalysisRunList,
   EventRecord,
   EventStatus,
   Insight,
-  InsightContent,
+  InsightList,
+  InsightUpdateRequest,
   Me,
   AdminAccount,
   UsageSummary,
   NotesEntry,
-  SessionNotes,
+  NotesList,
+  NotesSaveRequest,
+  NotesSaveResult,
   Proposal,
   ProposalList,
   AdminOpinionList,
@@ -77,27 +81,24 @@ export function createAdminApi(token: string) {
       return send("GET", `/sessions/${enc(sessionId)}/opinions`);
     },
     async listAnalyses(sessionId: string): Promise<AnalysisRun[]> {
-      return (await send<{ analyses: AnalysisRun[] }>("GET", `/sessions/${enc(sessionId)}/analyses`)).analyses;
+      return (await send<AnalysisRunList>("GET", `/sessions/${enc(sessionId)}/analyses`)).analyses;
     },
     moderateOpinion(id: string, status: "active" | "hidden" | "deleted"): Promise<{ id: string; status: string }> {
       return send("POST", `/opinions/${enc(id)}/moderation`, { status });
     },
     async listInsights(analysisId: string): Promise<Insight[]> {
-      return (await send<{ insights: Insight[] }>("GET", `/analyses/${enc(analysisId)}/insights`)).insights;
+      return (await send<InsightList>("GET", `/analyses/${enc(analysisId)}/insights`)).insights;
     },
     generateInsight(analysisId: string, clusterId: string): Promise<Insight> {
       return send("POST", `/analyses/${enc(analysisId)}/clusters/${enc(clusterId)}/insights`);
     },
-    updateInsight(id: string, patch: { edited?: InsightContent; approved?: boolean }): Promise<Insight> {
+    updateInsight(id: string, patch: InsightUpdateRequest): Promise<Insight> {
       return send("PATCH", `/insights/${enc(id)}`, patch);
     },
     async listNotes(eventId: string): Promise<NotesEntry[]> {
-      return (await send<{ notes: NotesEntry[] }>("GET", `/events/${enc(eventId)}/notes`)).notes;
+      return (await send<NotesList>("GET", `/events/${enc(eventId)}/notes`)).notes;
     },
-    saveNotes(
-      sessionId: string,
-      input: { conclusion: string; nextActions: { text: string; owner: string }[]; openQuestions: string[]; published: boolean },
-    ): Promise<{ notes: SessionNotes; published: boolean }> {
+    saveNotes(sessionId: string, input: NotesSaveRequest): Promise<NotesSaveResult> {
       return send("PUT", `/sessions/${enc(sessionId)}/notes`, input);
     },
     getUsage(eventId: string): Promise<UsageSummary> {

@@ -1,3 +1,4 @@
+import type { NotesSaveRequest } from "../api/contract.js";
 import { badRequest } from "../lib/errors.js";
 import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH, PROMPT_MAX_LENGTH, CONTROL_CHARS_ALL, SUBMISSION_ID, asObject, oneOf, text } from "./validationHelpers.js";
 import {
@@ -130,12 +131,7 @@ export const NOTES_ITEM_MAX = 200;
 export const NOTES_OWNER_MAX = 50;
 export const NOTES_MAX_ITEMS = 20;
 
-export interface NotesInput {
-  conclusion: string;
-  nextActions: { text: string; owner: string }[];
-  openQuestions: string[];
-  published: boolean;
-}
+export type NotesInput = NotesSaveRequest;
 export function parseNotes(body: unknown): NotesInput {
   const obj = asObject(body);
   const list = (key: string, label: string): unknown[] => {

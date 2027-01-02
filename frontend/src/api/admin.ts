@@ -14,6 +14,7 @@ import type {
   ProposalList,
   AdminOpinionList,
   SessionFormat,
+  SessionList,
   SessionRecord,
   SessionStatus,
 } from "./types.ts";
@@ -60,8 +61,8 @@ export function createAdminApi(token: string) {
     deleteEvent(id: string): Promise<{ deleted: boolean }> {
       return send("DELETE", `/events/${enc(id)}`);
     },
-    async listSessions(eventId: string): Promise<SessionRecord[]> {
-      return (await send<{ sessions: SessionRecord[] }>("GET", `/events/${enc(eventId)}/sessions`)).sessions;
+    listSessions(eventId: string): Promise<SessionList> {
+      return send("GET", `/events/${enc(eventId)}/sessions`);
     },
     createSession(eventId: string, input: SessionInput): Promise<SessionRecord> {
       return send("POST", `/events/${enc(eventId)}/sessions`, input);

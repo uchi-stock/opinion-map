@@ -93,6 +93,12 @@ export interface SessionRecord {
   updatedAt: string;
 }
 
+/** 管理者向けのテーマの一覧。serverNow は、残り時間を出すための、サーバーの現在時刻(ISO) */
+export interface SessionList {
+  sessions: SessionRecord[];
+  serverNow: string;
+}
+
 export type AnalysisStatus = "queued" | "running" | "succeeded" | "failed";
 
 export interface AnalysisCluster {

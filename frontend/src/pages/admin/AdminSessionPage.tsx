@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AdminApi } from "../../api/admin.ts";
 import type { AdminOpinion, AnalysisRun, EventRecord, Insight, SessionRecord } from "../../api/types.ts";
 import { AdminShell } from "../../components/admin/AdminShell.tsx";
@@ -105,14 +105,16 @@ function SessionHeader({
   eventId,
   themePath,
   visible,
-  reload,
+  clock,
+  onExpire,
 }: {
   event: EventRecord;
   session: SessionRecord;
   eventId: string;
   themePath: string;
   visible: boolean;
-  reload: () => Promise<void>;
+  clock: { serverNow: string; receivedAt: number };
+  onExpire: () => void;
 }) {
   return (
     <>
@@ -124,7 +126,7 @@ function SessionHeader({
             </span>
             {session.status === "active" && session.deadlineAt && (
               <span className="ms-2">
-                <TimerBadge deadlineAt={session.deadlineAt} serverNow={new Date().toISOString()} onExpire={reload} />
+                <TimerBadge deadlineAt={session.deadlineAt} serverNow={clock.serverNow} receivedAt={clock.receivedAt} onExpire={onExpire} />
               </span>
             )}
           </span>
@@ -156,16 +158,18 @@ function SessionContent({
 }) {
   const { state, reload, refresh } = useLoad(
     async () => {
-      const [events, sessions, opinions, latest] = await Promise.all([
+      const [events, list, opinions, latest] = await Promise.all([
         api.listEvents(),
-        api.listSessions(eventId),
+        // 受け取った時点の端末の時刻は、ほかの読み込みを待たずに記録する
+        api.listSessions(eventId).then((l) => ({ ...l, receivedAt: Date.now() })),
         api.listOpinions(sessionId),
         latestAnalysis(api, sessionId),
       ]);
       const event = events.find((e) => e.id === eventId);
-      const session = sessions.find((s) => s.id === sessionId);
+      const session = list.sessions.find((s) => s.id === sessionId);
       if (!event || !session) throw new Error("not_found");
-      return { event, session, opinions: opinions.opinions, latest, analysis: latest?.run.result ?? null };
+      const clock = { serverNow: list.serverNow, receivedAt: list.receivedAt };
+      return { event, session, clock, opinions: opinions.opinions, latest, analysis: latest?.run.result ?? null };
     },
     (e) => (e instanceof Error && e.message === "not_found" ? "テーマが見つかりません。" : describeError(e)),
     [api, eventId, sessionId],
@@ -177,6 +181,8 @@ function SessionContent({
   // 「🎙️」のリンク(#record)で、話した内容から付箋を作る画面を開く
   const [recording, setRecording] = useHashFlag("record");
   const summaryShown = view === "summary" && state.status === "ready" && state.data.latest !== null;
+  // 時間切れで取り直し済みの締め切り
+  const expiredDeadline = useRef<string | undefined>(undefined);
 
   // ボードを出している間は、ほかの人の投稿を、自動で出す。読み取りを抑えるため、意見だけを読み直す
   useVisiblePolling(() => {
@@ -195,9 +201,16 @@ function SessionContent({
       </div>
     );
 
-  const { event, session, opinions, latest, analysis } = state.data;
+  const { event, session, clock, opinions, latest, analysis } = state.data;
   const visible = event.status === "active" && session.status === "active";
   const themePath = withBase(`/admin/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}`);
+
+  // 時間切れの取り直しは、締め切りごとに1回だけ。取り直すと serverNow が変わり、TimerBadge がもう一度呼ぶため
+  const reloadOnExpire = () => {
+    if (expiredDeadline.current === session.deadlineAt) return;
+    expiredDeadline.current = session.deadlineAt;
+    void reload();
+  };
 
   if (recording) {
     return (
@@ -215,7 +228,7 @@ function SessionContent({
 
   return (
     <>
-      <SessionHeader event={event} session={session} eventId={eventId} themePath={themePath} visible={visible} reload={reload} />
+      <SessionHeader event={event} session={session} eventId={eventId} themePath={themePath} visible={visible} clock={clock} onExpire={reloadOnExpire} />
       <ViewTabs view={view} onChange={setView} summaryAvailable={latest !== null} />
       {view === "summary" && latest ? (
         <section aria-label="要約">

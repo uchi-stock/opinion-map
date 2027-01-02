@@ -15,6 +15,7 @@ GitHub Actions から AWS を操作するとき、長期アクセスキーの代
 
 このワークフローの変更は、`.github/pending-workflow-patches/226.patch` にある。
 パッチを適用した PR がマージされるまで、認証の方法は変わらない。
+同じパッチに、[定期スキャン](periodic-scans.md)の追加も入っている。
 
 ## 移行の手順
 
@@ -24,6 +25,7 @@ GitHub Actions から AWS を操作するとき、長期アクセスキーの代
 
 Claude Code に「`.github/pending-workflow-patches/226.patch` を適用した PR を作って」と頼む。
 適用する PR では、パッチのファイルと、この文書のパッチの説明を消す。内容を見て、マージする。
+あわせて行うことは、[定期スキャン](periodic-scans.md)の「パッチの適用」にある。
 
 ### 2. GitHub の Environment を作る
 

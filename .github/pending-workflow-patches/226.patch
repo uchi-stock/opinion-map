@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
-index aa7ea3b..fc7cc7a 100644
+index 3b22f48..c673197 100644
 --- a/.github/workflows/cd.yml
 +++ b/.github/workflows/cd.yml
 @@ -9,10 +9,12 @@ run-name: CD ${{ github.event.head_commit.message || '手動デプロイ' }}
@@ -110,6 +110,70 @@ index aa7ea3b..fc7cc7a 100644
        - name: 作成に失敗して残ったスタックを片付ける
          # 初回の作成に失敗したスタックは ROLLBACK_COMPLETE で残り、そのままでは更新できない。
          # データがまだ無い(作成に失敗した)ときだけ、消して作り直す
+diff --git a/.github/workflows/periodic-scans.yml b/.github/workflows/periodic-scans.yml
+new file mode 100644
+index 0000000..876b0ab
+--- /dev/null
++++ b/.github/workflows/periodic-scans.yml
+@@ -0,0 +1,58 @@
++name: 定期スキャン
++run-name: 定期スキャン (${{ github.event_name == 'schedule' && '定期' || '手動' }})
++
++# dev-standards の定期スキャンを呼ぶ(#226)。手順と結果の見方は docs/periodic-scans.md。
++# 依存の更新PRが出なくても、脆弱性・サポート終了・過去の秘密情報を調べる。検知すると、イシューができる。
++# cron は UTC。日本時間では、毎日 6:17 と、月曜の 6:47。
++# ランタイムのバージョン遅延スキャンは対象外(理由は .github/periodic-scans-opt-out.json)。
++# uses の版は、ほかの workflow と同じにする。
++on:
++  schedule:
++    - cron: "17 21 * * *"
++    - cron: "47 21 * * 0"
++  # 手動で実行すると、すべてのスキャンが動く
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++jobs:
++  dependency-full-scan:
++    name: "依存の脆弱性"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 21 * * *'
++    permissions:
++      # 対応にかかった日数の記録(docs/generated/)を、PRを経由してコミットするために必要
++      contents: write
++      issues: write
++      pull-requests: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.322.1
++    with:
++      lockfile_path: package-lock.json
++    secrets:
++      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
++
++  dependency-deprecation-scan:
++    name: "依存の非推奨"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 0'
++    permissions:
++      contents: read
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.322.1
++    with:
++      lockfile_path: package-lock.json
++
++  secret-full-scan:
++    name: "過去の秘密情報"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 0'
++    permissions:
++      contents: read
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.322.1
++
++  lambda-runtime-eol-scan:
++    name: "Lambdaランタイムのサポート終了"
++    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 0'
++    permissions:
++      contents: read
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.322.1
 diff --git a/.github/workflows/verify-analysis.yml b/.github/workflows/verify-analysis.yml
 index be1768b..923ece7 100644
 --- a/.github/workflows/verify-analysis.yml

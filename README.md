@@ -19,6 +19,7 @@ Opinion Mapは、オンラインカンファレンスやワークショップで
 
 - [本番へのデプロイ](docs/deploy.md)：設定、障害の通知、費用の歯止め、依存の更新。
 - [AWSの認証をOIDCにする](docs/deploy-aws-oidc.md)：長期アクセスキーから移行する手順。
+- [定期スキャン](docs/periodic-scans.md)：脆弱性やサポート終了の定期検査と、結果の見方。
 - [データの保存期間と消し方](docs/data-retention.md)：何がいつまで残るか、イベントの削除。
 
 ### 開発

@@ -1,0 +1,3 @@
+{
+  "runtime-version-scan": "稼働中のNode.jsの版を返すエンドポイントが無い(/api/health は status だけを返す)。版の公開は増やさない。Lambdaのランタイムのサポート終了は、lambda-runtime-eol-scanで確かめる"
+}

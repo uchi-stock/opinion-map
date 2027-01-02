@@ -1,3 +1,10 @@
+## [1.38.1](https://github.com/uchi-stock/opinion-map/compare/v1.38.0...v1.38.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **frontend:** Bootstrapを使っているクラスの規則だけに絞る ([#303](https://github.com/uchi-stock/opinion-map/issues/303)) ([1247b33](https://github.com/uchi-stock/opinion-map/commit/1247b33447556d856364507a6bcbf41f16a1fd27))
+
 # [1.38.0](https://github.com/uchi-stock/opinion-map/compare/v1.37.1...v1.38.0) (2027-01-02)
 
 

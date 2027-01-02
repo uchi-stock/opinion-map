@@ -1,3 +1,10 @@
+## [1.36.1](https://github.com/uchi-stock/opinion-map/compare/v1.36.0...v1.36.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **api:** 締め切りの定期処理に、締め切りの順に引ける索引を作る ([#276](https://github.com/uchi-stock/opinion-map/issues/276)) ([a135fca](https://github.com/uchi-stock/opinion-map/commit/a135fcac1faf320fee14a583c109e1582d5fda68))
+
 # [1.36.0](https://github.com/uchi-stock/opinion-map/compare/v1.35.1...v1.36.0) (2026-12-31)
 
 

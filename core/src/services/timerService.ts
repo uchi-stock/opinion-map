@@ -28,22 +28,49 @@ export function createTimerService(ctx: ServiceContext, analyses: AnalysisServic
     }
   }
 
+  /** 締め切って、分析を始める。読んだあとに更新されていたら、飛ばして false。次の回に、新しい内容で、もう一度見る */
+  async function closeAndAnalyze(session: SessionRecord): Promise<boolean> {
+    if (!(await closeSession(session))) return false;
+    await startAnalysisIfAny(session.id);
+    return true;
+  }
+
+  /** 締め切りの索引から、期限の来たテーマだけを読む。索引が古いことがあるので、テーマを読んで確かめる */
+  async function sweepDue(ids: string[], now: number): Promise<number> {
+    let closed = 0;
+    for (const id of ids) {
+      const session = await ctx.repos.sessions.get(id);
+      if (!session || !isExpired(session, now)) continue;
+      // 公開中でないイベントの索引は残す。公開中に戻れば、処理される
+      if ((await ctx.repos.events.get(session.eventId))?.status !== "active") continue;
+      if (await closeAndAnalyze(session)) closed++;
+    }
+    return closed;
+  }
+
+  /**
+   * 移行期間の全走査。索引ができる前に公開した、締め切りのあるテーマを拾う。
+   * 本番に反映してから24時間以上あけて、消す(#275)。索引で見たテーマは、重ねて見ない
+   */
+  async function sweepAll(indexed: Set<string>, now: number): Promise<number> {
+    let closed = 0;
+    for (const event of await ctx.repos.events.list()) {
+      if (event.status !== "active") continue;
+      for (const session of await ctx.repos.sessions.listByEvent(event.id)) {
+        if (indexed.has(session.id) || !isExpired(session, now)) continue;
+        if (await closeAndAnalyze(session)) closed++;
+      }
+    }
+    return closed;
+  }
+
   return {
     /** 締め切りを過ぎた、公開中のテーマ。戻り値は、締め切ったテーマの数 */
     async sweep(): Promise<number> {
-      const now = ctx.now().getTime();
-      let closed = 0;
-      for (const event of await ctx.repos.events.list()) {
-        if (event.status !== "active") continue;
-        for (const session of await ctx.repos.sessions.listByEvent(event.id)) {
-          if (!isExpired(session, now)) continue;
-          // 読んだあとに更新されていたら、飛ばす。次の回に、新しい内容で、もう一度見る
-          if (!(await closeSession(session))) continue;
-          closed++;
-          await startAnalysisIfAny(session.id);
-        }
-      }
-      return closed;
+      const now = ctx.now();
+      const due = await ctx.repos.sessions.listDueDeadlines(now.toISOString());
+      const closed = await sweepDue(due, now.getTime());
+      return closed + (await sweepAll(new Set(due), now.getTime()));
     },
   };
 }

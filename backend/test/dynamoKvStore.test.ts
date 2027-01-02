@@ -113,6 +113,20 @@ describe("DynamoKvStore", () => {
     expect(sent[1].input.ExclusiveStartKey).toEqual({ pk: "a" });
   });
 
+  it("toSk は以下の条件にし、fromSk と合わせると BETWEEN にする", async () => {
+    const { store, sent } = stub(() => ({ Items: [] }));
+    await store.queryByGsi1("G", { toSk: "2027" });
+    await store.queryByGsi1("G", { fromSk: "2026", toSk: "2027" });
+    expect(sent[0].input).toMatchObject({
+      KeyConditionExpression: "gsi1pk = :p AND gsi1sk <= :e",
+      ExpressionAttributeValues: { ":p": "G", ":e": "2027" },
+    });
+    expect(sent[1].input).toMatchObject({
+      KeyConditionExpression: "gsi1pk = :p AND gsi1sk BETWEEN :s AND :e",
+      ExpressionAttributeValues: { ":p": "G", ":s": "2026", ":e": "2027" },
+    });
+  });
+
   it("limit を指定すると、件数に届くまで読んで、そこで止める", async () => {
     const { store, sent } = stub(() => ({ Items: [{ pk: "a" }, { pk: "b" }], LastEvaluatedKey: { pk: "b" } }));
     expect(await store.queryByGsi1("G", { limit: 3 })).toHaveLength(3);

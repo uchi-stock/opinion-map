@@ -64,6 +64,18 @@ function deleteConditionParts(ifDataEquals: { field: string; value: unknown } | 
   };
 }
 
+/** 一覧の索引の、キーの条件。fromSk 以上、toSk 以下 */
+function keyCondition(gsi1pk: string, fromSk: string | undefined, toSk: string | undefined) {
+  const values: Record<string, string> = { ":p": gsi1pk };
+  if (fromSk !== undefined) values[":s"] = fromSk;
+  if (toSk !== undefined) values[":e"] = toSk;
+  let range = "";
+  if (fromSk !== undefined && toSk !== undefined) range = " AND gsi1sk BETWEEN :s AND :e";
+  else if (fromSk !== undefined) range = " AND gsi1sk >= :s";
+  else if (toSk !== undefined) range = " AND gsi1sk <= :e";
+  return { KeyConditionExpression: `gsi1pk = :p${range}`, ExpressionAttributeValues: values };
+}
+
 /**
  * DynamoDB の保存先。テーブルは、主キー pk（文字列）と、GSI1（gsi1pk と gsi1sk）を持つ。
  * GSI は結果整合である。一覧は、書いた直後には、反映が遅れることがある。
@@ -110,15 +122,14 @@ export class DynamoKvStore implements KvStore {
     }
   }
 
-  private async *pages(gsi1pk: string, fromSk: string | undefined, count: boolean, limit?: number) {
+  private async *pages(condition: ReturnType<typeof keyCondition>, count: boolean, limit?: number) {
     let startKey: Record<string, unknown> | undefined;
     do {
       const result = await this.client.send(
         new QueryCommand({
           TableName: this.table,
           IndexName: GSI1_NAME,
-          KeyConditionExpression: fromSk === undefined ? "gsi1pk = :p" : "gsi1pk = :p AND gsi1sk >= :s",
-          ExpressionAttributeValues: fromSk === undefined ? { ":p": gsi1pk } : { ":p": gsi1pk, ":s": fromSk },
+          ...condition,
           ...(count ? { Select: "COUNT" as const } : {}),
           ...(limit === undefined ? {} : { Limit: limit }),
           ...(startKey ? { ExclusiveStartKey: startKey } : {}),
@@ -129,9 +140,9 @@ export class DynamoKvStore implements KvStore {
     } while (startKey);
   }
 
-  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; limit?: number } = {}): Promise<KvItem[]> {
+  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; toSk?: string; limit?: number } = {}): Promise<KvItem[]> {
     const items: KvItem[] = [];
-    for await (const page of this.pages(gsi1pk, options.fromSk, false, options.limit)) {
+    for await (const page of this.pages(keyCondition(gsi1pk, options.fromSk, options.toSk), false, options.limit)) {
       items.push(...((page.Items ?? []) as KvItem[]));
       // 1回の応答は 1MB で区切られるので、limit に届くまで、続きを読む
       if (options.limit !== undefined && items.length >= options.limit) break;
@@ -141,7 +152,7 @@ export class DynamoKvStore implements KvStore {
 
   async countByGsi1(gsi1pk: string, options: { fromSk?: string } = {}): Promise<number> {
     let total = 0;
-    for await (const page of this.pages(gsi1pk, options.fromSk, true)) total += page.Count ?? 0;
+    for await (const page of this.pages(keyCondition(gsi1pk, options.fromSk, undefined), true)) total += page.Count ?? 0;
     return total;
   }
 

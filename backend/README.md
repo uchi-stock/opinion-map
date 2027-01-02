@@ -56,7 +56,7 @@ npm run dev --workspace backend
 | `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 管理者 |
 | `DELETE /events/:id` | 下書き・終了のイベントを、属するものごと削除する（公開中は409。消し切れなければ202で、定期実行が続ける） | 管理者 |
 | `POST /events/:id/sessions` | テーマを作る（下書き） | 管理者 |
-| `GET /events/:id/sessions` | テーマ一覧 | 管理者 |
+| `GET /events/:id/sessions` | テーマ一覧。サーバーの現在時刻（`serverNow`）も返す | 管理者 |
 | `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 管理者 |
 | `GET /public/events` | 公開中(active)のイベントの一覧。名前と説明だけ。トップページに出す。新しい順で、50件まで | 不要 |
 | `GET /sessions/:id` | 問いなどの表示用の情報 | 不要 |
@@ -128,10 +128,13 @@ npm run dev --workspace backend
 - `timerSeconds`（60〜86400秒）を、テーマの作成・更新で指定する。`null` で解除する
 - テーマを「公開中」にした時点から数え、`deadlineAt`（締め切り）を決める。公開をやめると消え、もう一度公開すると数え直す
 - 投稿の受付は、締め切りを過ぎた時点で、サーバーが断る（`acceptingOpinions` が `false`）。画面の時計には頼らない
-- 公開情報には `deadlineAt` と `serverNow` を付ける。残り時間は、端末の時計でなく、この差で出す
+- 公開情報には `deadlineAt` と `serverNow` を付ける。管理者向けのテーマ一覧にも `serverNow` を付ける。残り時間は、端末の時計でなく、この差で出す
 - 1分ごとの定期実行（EventBridge）が、締め切りを過ぎたテーマを「終了」にし、投稿があればAIの分析を始める。分析の1日の上限や、基盤の未設定は、ふつうの分析と同じに扱う（失敗しても、受付は止まったまま）
 - 定期実行は、同じ Lambda に `rate(1 minute)` で付ける。デモ版は、画面を開いている間だけ10秒ごとに確かめる
 - 定期実行は、削除の途中のイベントがあれば、続きを消す（[データの保存期間と消し方](../docs/data-retention.md)）
+- 定期実行は、締め切りの索引で、期限の来たテーマだけを読む
+  - 索引の項目は `DEADLINE#<テーマ>`（GSI1 の `DEADLINES`）。公開中で締め切りがある間だけ持ち、テーマと同じトランザクションで書く
+  - 移行期間は、索引の無いテーマを拾うため、全イベントの走査も併用する（本番への反映から24時間以上あけて消す。#275）
 
 ### テーマの更新が重なったとき
 
@@ -156,6 +159,10 @@ npm run dev --workspace backend
 - 文字数の上限は、初期値が300文字である
 - 本文はそのまま保存する。HTMLのエスケープは、表示側で行う
 - 想定外のエラーでは、詳細や投稿本文を返さない
+- 1KiB以上の応答は、リクエストが受け付けるなら gzip にして返す（`src/lambdaAdapter.ts`）
+  - HTTP API には、圧縮の設定がない
+  - CloudFront の `Compress: true` は、`/api/*` では働かない。キャッシュしないポリシー（CachingDisabled）が、圧縮に対応しないためである
+  - 意見の一覧は、各300文字の1500件で約1.5MiBが、約540KiBになる（`test/opinionListSize.test.ts` で測る）
 
 ## DynamoDB
 

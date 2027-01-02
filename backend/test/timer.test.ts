@@ -22,7 +22,7 @@ async function setup(timerSeconds: number | undefined, withAnalysis = true) {
   const post = (body = "意見") =>
     t.call("POST", `/sessions/${session.id}/opinions`, { body: { submissionId: newSubmissionId(), kind: "idea", body } });
   const open = () => t.call("PATCH", `/sessions/${session.id}`, { admin: true, body: { status: "active" } });
-  return { ...t, c, sessionId: session.id as string, post, open };
+  return { ...t, c, eventId: event.id as string, sessionId: session.id as string, post, open };
 }
 
 describe("制限時間（タイマー）", () => {
@@ -42,6 +42,14 @@ describe("制限時間（タイマー）", () => {
     const pub = await s.call("GET", `/sessions/${s.sessionId}`);
     expect(pub.json.deadlineAt).toBe(open.json.deadlineAt);
     expect(pub.json.serverNow).toBe(s.c.now().toISOString());
+  });
+
+  it("管理者のテーマの一覧にも、サーバーの現在時刻を付ける", async () => {
+    const s = await setup(600);
+    await s.open();
+    s.c.advance(30);
+    const list = await s.call("GET", `/events/${s.eventId}/sessions`, { admin: true });
+    expect(list.json.serverNow).toBe(s.c.now().toISOString());
   });
 
   it("時間が来たら、サーバーが投稿を断る", async () => {

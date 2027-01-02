@@ -1,11 +1,19 @@
 import type { AdminRecord, ProposalRecord, ReactionRecord, EventRecord, OpinionRecord, SessionRecord } from "../domain/types.js";
 import type { InsightRecord } from "../insights/types.js";
-import { putIfExists, type KvItem, type KvStore } from "./kvStore.js";
+import { hasDeadline } from "./deadlines.js";
+import { putIfExists, type KvItem, type KvStore, type PutCondition, type WriteOp } from "./kvStore.js";
 import { createDynamoAnalysisRepository } from "./dynamoAnalysisRepository.js";
 import type { Repositories } from "./types.js";
 
 const data = <T>(item: KvItem | undefined): T | undefined => (item ? (item.data as T) : undefined);
 const sortKey = (createdAt: string, id: string) => `${createdAt}#${id}`;
+const deadlineKey = (sessionId: string) => `DEADLINE#${sessionId}`;
+
+/** ほかの書き込みと重なって、トランザクションが取り消されたか */
+function isTransactionConflict(error: unknown): boolean {
+  const reasons = (error as { CancellationReasons?: Array<{ Code?: string }> } | null)?.CancellationReasons ?? [];
+  return reasons.some((r) => r.Code === "TransactionConflict");
+}
 
 /**
  * 1つのテーブルに、すべての種類の項目を置く設計である。
@@ -29,6 +37,21 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
     gsi1sk: sortKey(s.createdAt, s.id),
     data: s,
   });
+  /** テーマを書くのと同じトランザクションで、締め切りの索引を、書くか消す(片方だけ残さない) */
+  const deadlineOp = (s: SessionRecord): WriteOp =>
+    hasDeadline(s)
+      ? {
+          type: "put",
+          item: {
+            pk: deadlineKey(s.id),
+            gsi1pk: "DEADLINES",
+            gsi1sk: sortKey(s.deadlineAt, s.id),
+            data: { sessionId: s.id, deadlineAt: s.deadlineAt },
+          },
+        }
+      : { type: "delete", pk: deadlineKey(s.id) };
+  const writeSession = (s: SessionRecord, condition: PutCondition) =>
+    store.transactWrite([{ type: "put", item: sessionItem(s), condition }, deadlineOp(s)]);
   const opinionItem = (o: OpinionRecord): KvItem => ({
     pk: `OPINION#${o.id}`,
     gsi1pk: `SESSION#${o.sessionId}#OPINIONS`,
@@ -135,7 +158,8 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
     },
     sessions: {
       async create(session) {
-        await store.put(sessionItem(session), { type: "notExists" });
+        const result = await writeSession(session, { type: "notExists" });
+        if (result === "conflict") throw new Error("ConditionalCheckFailed");
       },
       async get(id) {
         return data<SessionRecord>(await store.get(`SESSION#${id}`));
@@ -146,22 +170,27 @@ export function createDynamoRepositories(store: KvStore, now: () => Date = () =>
       async update(session) {
         const version = session.version ?? 0;
         try {
-          await store.put(sessionItem({ ...session, version: version + 1 }), {
-            type: "dataEquals",
-            field: "version",
-            value: version,
-            orMissing: version === 0,
-            mustExist: true,
-          });
-          return true;
+          const result = await writeSession(
+            { ...session, version: version + 1 },
+            { type: "dataEquals", field: "version", value: version, orMissing: version === 0, mustExist: true },
+          );
+          return result === "ok";
         } catch (error) {
-          const name = error instanceof Error ? `${error.name}:${error.message}` : "";
-          if (name.includes("ConditionalCheckFailed")) return false;
+          // 同時の書き込みとの衝突は、版の競合と同じに扱い、呼び出し側の読み直しに任せる
+          if (isTransactionConflict(error)) return false;
           throw error;
         }
       },
       async remove(id) {
-        await store.delete(`SESSION#${id}`);
+        await store.transactWrite([
+          { type: "delete", pk: `SESSION#${id}` },
+          { type: "delete", pk: deadlineKey(id) },
+        ]);
+      },
+      async listDueDeadlines(nowIso) {
+        // 索引の鍵は「締め切り#ID」。U+FFFF を付けて、nowIso ちょうどの締め切りも含める
+        const items = await store.queryByGsi1("DEADLINES", { toSk: `${nowIso}#\uffff` });
+        return items.map((i) => (i.data as { sessionId: string }).sessionId);
       },
     },
     opinions,

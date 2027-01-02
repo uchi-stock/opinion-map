@@ -50,8 +50,11 @@ function fakeAdminBackend(
     opinions?: ReturnType<typeof opinion>[];
     proposals?: Proposal[];
     me?: Record<string, unknown>;
+    /** サーバーの時計が、端末の時計より、どれだけ進んでいるか(ミリ秒) */
+    clockAheadMs?: number;
   } = {},
 ) {
+  let sessionListCount = 0;
   const state = {
     proposals: [...(initial.proposals ?? [])],
     events: [...(initial.events ?? [event()])],
@@ -85,7 +88,11 @@ function fakeAdminBackend(
       return json(state.events.find((e) => e.id === m![1]));
     }
     m = /^\/events\/([^/]+)\/sessions$/.exec(path);
-    if (method === "GET" && m) return json({ sessions: state.sessions.filter((s) => s.eventId === m![1]) });
+    if (method === "GET" && m) {
+      // 通信の時間の揺れで、読み直すたびに、時刻の差は少し変わる
+      const serverNow = new Date(Date.now() + (initial.clockAheadMs ?? 0) + sessionListCount++).toISOString();
+      return json({ sessions: state.sessions.filter((s) => s.eventId === m![1]), serverNow });
+    }
     if (method === "POST" && m) {
       const created = session({ id: `s${state.sessions.length + 1}`, eventId: m[1]!, ...body, status: "draft" });
       state.sessions.push(created);
@@ -819,5 +826,75 @@ describe("テーマの画面: ボードの自動更新", () => {
     expect(screen.getByText("投稿された意見（1件）")).toBeInTheDocument();
     expect(screen.getByText("最初の意見")).toBeInTheDocument();
     expect(screen.queryByText("読み直しの失敗")).toBeNull();
+  });
+});
+
+describe("テーマの画面: 残り時間", () => {
+  const HOUR = 3_600_000;
+  beforeEach(() => {
+    saveAdminToken(TOKEN);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(at));
+  });
+  afterEach(() => {
+    // 見張り(spy)を外してから、本物のタイマーに戻す。逆順だと、偽のタイマーが残る
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  });
+
+  const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  /** 端末の時計は、サーバーより1時間遅れている。締め切りは、サーバーの時刻で seconds 秒後 */
+  const backendWithDeadline = (seconds: number) =>
+    fakeAdminBackend({
+      clockAheadMs: HOUR,
+      sessions: [session({ deadlineAt: new Date(Date.parse(at) + HOUR + seconds * 1000).toISOString() })],
+      opinions: [opinion("o1", "最初の意見")],
+    });
+
+  it("端末の時計がずれていても、サーバーの時刻で残り時間を出す", async () => {
+    backendWithDeadline(600);
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    expect(await screen.findByRole("timer")).toHaveTextContent(/⏱ (10:00|9:5\d)$/);
+  });
+
+  it("画面を描き直しても、タイマーは作り直さない", async () => {
+    const { state } = backendWithDeadline(600);
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await screen.findByRole("timer");
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
+    // 自動の読み直しで、画面が描き直される
+    state.opinions = [...state.opinions, opinion("o2", "ほかの人の意見")];
+    await advance(REFRESH_INTERVAL_MS + 100);
+    expect(screen.getByText("ほかの人の意見")).toBeInTheDocument();
+    expect(setIntervalSpy.mock.calls.filter(([, ms]) => ms === 1000)).toHaveLength(0);
+    expect(clearIntervalSpy).not.toHaveBeenCalled();
+  });
+
+  it("話す画面から戻っても、読み込みからの経過を引いた残り時間を出す", async () => {
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = class {
+      start() {}
+    };
+    backendWithDeadline(600);
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await user.click(await screen.findByRole("link", { name: "話した内容から付箋を作る" }));
+    await screen.findByRole("button", { name: "ボードへ戻る" });
+    await advance(120_000);
+    await user.click(screen.getByRole("button", { name: "ボードへ戻る" }));
+    expect(await screen.findByRole("timer")).toHaveTextContent(/⏱ (8:00|7:5\d)$/);
+  });
+
+  it("時間になったら、テーマを1回だけ取り直す", async () => {
+    const { calls } = backendWithDeadline(3);
+    render(<AdminSessionPage eventId="e1" sessionId="s1" />);
+    await screen.findByRole("timer");
+    const listCalls = () => calls.filter((c) => c.method === "GET" && c.path === "/events/e1/sessions").length;
+    const before = listCalls();
+    // 締め切りの処理が終わるまで、サーバーの状態は「公開中」のまま
+    await advance(10_000);
+    expect(screen.getByText(/時間になりました/)).toBeInTheDocument();
+    expect(listCalls()).toBe(before + 1);
   });
 });

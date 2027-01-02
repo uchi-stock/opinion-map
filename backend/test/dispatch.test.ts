@@ -49,3 +49,12 @@ describe("Lambda の入口の振り分け", () => {
     await expect(dispatch({ source: "aws.events" }, app)).rejects.toThrow("締め切りに失敗");
   });
 });
+
+describe("応答の圧縮", () => {
+  it("リクエストが gzip を受け付けるなら、大きい応答を圧縮して返す", async () => {
+    const app = fakeApp();
+    app.handleRequest.mockResolvedValue({ statusCode: 200, headers: {}, body: "a".repeat(2000) });
+    const result = await dispatch({ ...httpEvent("/events"), headers: { "Accept-Encoding": "gzip, br" } }, app);
+    expect(result).toMatchObject({ isBase64Encoded: true, headers: { "content-encoding": "gzip" } });
+  });
+});

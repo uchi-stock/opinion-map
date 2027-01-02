@@ -1,3 +1,17 @@
+## [1.36.2](https://github.com/uchi-stock/opinion-map/compare/v1.36.1...v1.36.2) (2027-01-02)
+
+
+### Performance Improvements
+
+* **api:** 大きい応答をgzipで返し、意見が多いときのボードの表示を計測する ([#280](https://github.com/uchi-stock/opinion-map/issues/280)) ([9e177bd](https://github.com/uchi-stock/opinion-map/commit/9e177bd657017ba5832ea9a6b282522a848ee1c6)), closes [#215](https://github.com/uchi-stock/opinion-map/issues/215)
+
+## [1.36.1](https://github.com/uchi-stock/opinion-map/compare/v1.36.0...v1.36.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **api:** 締め切りの定期処理に、締め切りの順に引ける索引を作る ([#276](https://github.com/uchi-stock/opinion-map/issues/276)) ([a135fca](https://github.com/uchi-stock/opinion-map/commit/a135fcac1faf320fee14a583c109e1582d5fda68))
+
 # [1.36.0](https://github.com/uchi-stock/opinion-map/compare/v1.35.1...v1.36.0) (2026-12-31)
 
 

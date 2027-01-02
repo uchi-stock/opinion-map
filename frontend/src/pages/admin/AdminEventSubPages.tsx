@@ -38,7 +38,7 @@ function Loaded({
 }) {
   const { state, reload } = useLoad(
     async () => {
-      const [events, sessions] = await Promise.all([api.listEvents(), api.listSessions(eventId)]);
+      const [events, { sessions }] = await Promise.all([api.listEvents(), api.listSessions(eventId)]);
       const event = events.find((e) => e.id === eventId);
       if (!event) throw new Error("not_found");
       return { event, sessions };

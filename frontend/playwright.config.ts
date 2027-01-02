@@ -9,7 +9,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: `http://localhost:${PORT}/` },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // 表示の速さの計測は、iphone の設定だけで行う
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /board-performance/ },
     { name: "iphone", use: { ...devices["iPhone 13"], browserName: "chromium" } },
   ],
   webServer: {

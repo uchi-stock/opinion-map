@@ -31,6 +31,13 @@
       "schedule": [
         "before 6am on monday"
       ]
+    },
+    {
+      "description": "理由: 広聴AI(kouchou-analyze)が、Python 3.15では分析に失敗する(#259)。解除条件: 広聴AIが新しいPythonに対応し、評価ジョブが成功する。見直し: 2027-04",
+      "matchDepNames": [
+        "python"
+      ],
+      "allowedVersions": "<3.13"
     }
   ],
   "description": "dev-standardsの共有プリセット（minimumReleaseAge・stylelintのグループ化・dev-standards束ね等）を継承する（opinion-map#225）。timezone・lockFileMaintenanceの曜日・minorとpatchの週次まとめは、このリポジトリ固有の設定として残す"

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -128,6 +129,14 @@ describe("デモ版のAPI（ブラウザの中のバックエンド）", () => {
     expect(session).toMatchObject({ acceptingOpinions: true, title: "デモ用テーマ" });
     const list = await (await target.fetch(`/api/sessions/${sampleSessionId}/opinions`)).json();
     expect(list.opinions).toHaveLength(3);
+  });
+
+  it("サンプルのイベントのIDは、固定。計測(lighthouserc.json)が、招待URLを直接開ける", async () => {
+    const { install, target } = setup();
+    await install();
+    expect((await target.fetch("/api/events/demo-event/public")).status).toBe(200);
+    const config = JSON.parse(readFileSync("lighthouserc.json", "utf8")) as { ci: { collect: { url: string[] } } };
+    expect(config.ci.collect.url).toContain("http://localhost:4174/e/demo-event");
   });
 
   it("データがあれば、作り直さない", async () => {

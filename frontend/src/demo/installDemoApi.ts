@@ -24,9 +24,14 @@ async function admin(app: App, method: string, path: string, body?: unknown) {
   return JSON.parse(response.body || "null");
 }
 
-/** データが空のときだけ、すぐ試せるイベントとテーマ、サンプルの意見を作る */
-async function seedIfEmpty(app: App, repos: Repositories): Promise<void> {
+/**
+ * データが空のときだけ、すぐ試せるイベントとテーマ、サンプルの意見を作る。
+ * nextIds に積んだIDは、次に作るものに使う。
+ */
+async function seedIfEmpty(app: App, repos: Repositories, nextIds: string[]): Promise<void> {
   if ((await repos.events.list()).length > 0) return;
+  // イベントのIDは固定する。計測(lighthouserc.json)が、招待URL(/e/demo-event)を直接開くため
+  nextIds.push("demo-event");
   const event = await admin(app, "POST", "/events", {
     name: "デモ用イベント",
     description: "操作を試すための、サンプルのイベントです。",
@@ -73,14 +78,16 @@ export async function installDemoApi(options: DemoOptions = {}) {
   const target = options.target ?? globalThis;
   const apiBase = options.apiBase ?? apiBaseUrl();
   const repos = createStorageRepositories(storage);
+  const nextIds: string[] = [];
   const app = createApp({
     repos,
     adminToken: DEMO_ADMIN_TOKEN,
+    newId: () => nextIds.shift() ?? globalThis.crypto.randomUUID(),
     // 本物の分析ではない。取りこぼしの表示を確かめられるよう、最後の投稿を結果から外す
     insightProvider: new FakeInsightProvider(),
     analysisProvider: new FakeAnalysisProvider((_o, i, total) => total > 2 && i === total - 1),
   });
-  await seedIfEmpty(app, repos);
+  await seedIfEmpty(app, repos, nextIds);
 
   const originalFetch = target.fetch.bind(target);
   target.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {

@@ -1,0 +1,26 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "VITE_DEMO=true npx vite build --outDir dist-demo --emptyOutDir && npx vite preview --outDir dist-demo --port 4174 --strictPort",
+      "startServerReadyPattern": "Local",
+      "startServerReadyTimeout": 180000,
+      "url": ["http://localhost:4174/", "http://localhost:4174/e/demo-event"],
+      "numberOfRuns": 3
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["warn", { "minScore": 1, "aggregationMethod": "median" }],
+        "first-contentful-paint": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }],
+        "largest-contentful-paint": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }],
+        "cumulative-layout-shift": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }],
+        "resource-summary:stylesheet:size": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }],
+        "resource-summary:script:size": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }],
+        "resource-summary:font:size": ["warn", { "maxNumericValue": 0, "aggregationMethod": "median" }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports"
+    }
+  }
+}

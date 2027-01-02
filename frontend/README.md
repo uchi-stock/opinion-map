@@ -46,6 +46,21 @@ GitHub Pages には、`.github/workflows/pages.yml` で公開する。
 Actions の「デモ版の公開」を手動で実行するか、`main` へ push すると公開される。
 初回は、リポジトリの Settings → Pages で、Source を「GitHub Actions」にする。
 
+## 表示の速さの計測
+
+PRのCIで、Lighthouse CIを実行する。結果は、PRのコメントに出る。情報の表示だけで、マージは止めない。
+設定は、`lighthouserc.json` である。対象は、デモ版のトップと、参加者の画面（`/e/demo-event`）の2つである。
+
+FCP・LCP・CLSと、CSS・JavaScript・フォントの転送量は、コメントの「生ログを表示」の中に出る。
+`found` の値が、3回の中央値である。
+しきい値は、数値を必ず出すための仮の値である。そのため、`warning` は失敗ではない。
+
+手元で実行するには、Chromeを入れたうえで、次を実行する。
+
+```sh
+npm run lighthouse --workspace frontend
+```
+
 ## 環境変数
 
 | 名前 | 用途 | 初期値 |

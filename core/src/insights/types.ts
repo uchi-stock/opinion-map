@@ -1,16 +1,7 @@
 import type { AnalysisOpinion } from "../analysis/types.js";
+import type { InsightContent } from "../api/contract.js";
 
-/** 議論の材料。どれも、AIの案であり、事実や合意を表さない */
-export interface InsightContent {
-  /** 共通している点。「一致している」ことは意味しない */
-  commonPoints: string[];
-  /** 意見どうしの違い */
-  differences: string[];
-  /** 前提の違い（同じ言葉でも、前提が違うために食い違う点） */
-  premiseDifferences: string[];
-  /** 議論の問いの案 */
-  questions: string[];
-}
+export type { InsightContent };
 
 export interface InsightRequest {
   /** テーマの問い */

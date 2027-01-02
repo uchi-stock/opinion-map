@@ -16,6 +16,7 @@ const run = (over: Partial<AnalysisRun> = {}): AnalysisRun => ({
   requestedAt: "2026-01-01T00:00:00.000Z",
   providerName: "fake",
   inputCount: 3,
+  inputHash: "hash",
   newOpinionCount: 0,
   result: {
     overview: "概要です",

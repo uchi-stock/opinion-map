@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { newSubmissionId } from "../src/lib/submissionId.ts";
 
 const FORMAT = /^[A-Za-z0-9_-]{16,64}$/;
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("送信ID", () => {
   it("バックエンドの形式を満たし、毎回違う", () => {

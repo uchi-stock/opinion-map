@@ -1,14 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SummaryView, type SummaryData } from "../src/components/SummaryView.tsx";
 import { ViewTabs } from "../src/components/ViewTabs.tsx";
 import { ParticipantPage } from "../src/pages/ParticipantPage.tsx";
 import { json, opinion, SESSION, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const o1 = opinion("o1", "駅から遠い", "experience");
 const o2 = opinion("o2", "犬は入れる？", "question");

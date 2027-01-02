@@ -1,13 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ProposalSection } from "../src/components/ProposalSection.tsx";
 import { json, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  window.localStorage.clear();
-});
 
 const at = "2026-01-01T00:00:00.000Z";
 

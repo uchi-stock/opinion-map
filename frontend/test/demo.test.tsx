@@ -215,13 +215,9 @@ describe("デモ版の画面（本物の画面とバックエンドのコード�
   let realFetch: typeof fetch;
   beforeEach(() => {
     realFetch = globalThis.fetch;
-    window.localStorage.clear();
   });
   afterEach(() => {
     globalThis.fetch = realFetch;
-    // 差し替えた location を戻し、投稿画面(#post)の状態も、次のテストに持ち越さない
-    vi.unstubAllGlobals();
-    window.history.replaceState(null, "", "/");
   });
 
   it("管理画面でイベントを作ると、そのイベントのページへ移り、一覧にも出る", async () => {

@@ -1,14 +1,10 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { routeOf } from "../src/App.tsx";
 import { REFRESH_INTERVAL_MS } from "../src/lib/useVisiblePolling.ts";
 import { ParticipantEventPage } from "../src/pages/ParticipantEventPage.tsx";
 import { json, opinion, SESSION, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const sessionA = { ...SESSION, id: "sa", title: "テーマA", prompt: "Aの問い", eventId: "e1", isOpen: false, opinionCount: 1, acceptingOpinions: false };
 const sessionB = { ...SESSION, id: "sb", title: "テーマB", prompt: "Bの問い", eventId: "e1", isOpen: true, opinionCount: 2, acceptingOpinions: true };
@@ -70,57 +66,49 @@ describe("招待URLの画面", () => {
 describe("自動更新", () => {
   it("管理者がテーマを開閉すると、一定時間後に、画面が追従する", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      let open = ["sb"];
-      stubFetch((url) => {
-        if (url.endsWith("/events/e1/public")) {
-          const a = { ...sessionA, isOpen: open.includes("sa"), acceptingOpinions: open.includes("sa") };
-          const b = { ...sessionB, isOpen: open.includes("sb"), acceptingOpinions: open.includes("sb") };
-          return json({ id: "e1", name: "ワークショップ", description: "", openSessionIds: open, sessions: [a, b] });
-        }
-        if (url.endsWith("/sessions/sb")) return json(sessionB);
-        if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
-        return json({ error: { code: "not_found", message: "なし" } }, 404);
-      });
-      render(<ParticipantEventPage eventId="e1" />);
-      const nav = () => within(screen.getByRole("navigation", { name: "テーマの切り替え" }));
-      await screen.findByText("Bの問い");
-      expect(nav().getAllByText("投稿中")).toHaveLength(1);
+    let open = ["sb"];
+    stubFetch((url) => {
+      if (url.endsWith("/events/e1/public")) {
+        const a = { ...sessionA, isOpen: open.includes("sa"), acceptingOpinions: open.includes("sa") };
+        const b = { ...sessionB, isOpen: open.includes("sb"), acceptingOpinions: open.includes("sb") };
+        return json({ id: "e1", name: "ワークショップ", description: "", openSessionIds: open, sessions: [a, b] });
+      }
+      if (url.endsWith("/sessions/sb")) return json(sessionB);
+      if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
+      return json({ error: { code: "not_found", message: "なし" } }, 404);
+    });
+    render(<ParticipantEventPage eventId="e1" />);
+    const nav = () => within(screen.getByRole("navigation", { name: "テーマの切り替え" }));
+    await screen.findByText("Bの問い");
+    expect(nav().getAllByText("投稿中")).toHaveLength(1);
 
-      open = ["sa", "sb"];
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
-      });
-      expect(nav().getAllByText("投稿中")).toHaveLength(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    open = ["sa", "sb"];
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
+    });
+    expect(nav().getAllByText("投稿中")).toHaveLength(2);
   });
 
   it("更新に失敗しても、いまの表示は変わらない", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      let fail = false;
-      stubFetch((url) => {
-        if (url.endsWith("/events/e1/public")) {
-          if (fail) return json({ error: { code: "server_error", message: "失敗" } }, 500);
-          return json({ id: "e1", name: "ワークショップ", description: "", openSessionIds: ["sb"], sessions: [sessionA, sessionB] });
-        }
-        if (url.endsWith("/sessions/sb")) return json(sessionB);
-        if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
-        return json({ error: { code: "not_found", message: "なし" } }, 404);
-      });
-      render(<ParticipantEventPage eventId="e1" />);
-      await screen.findByText("Bの問い");
-      fail = true;
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
-      });
-      expect(screen.getByText("Bの問い")).toBeInTheDocument();
-      expect(screen.queryByText(/失敗/)).not.toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+    let fail = false;
+    stubFetch((url) => {
+      if (url.endsWith("/events/e1/public")) {
+        if (fail) return json({ error: { code: "server_error", message: "失敗" } }, 500);
+        return json({ id: "e1", name: "ワークショップ", description: "", openSessionIds: ["sb"], sessions: [sessionA, sessionB] });
+      }
+      if (url.endsWith("/sessions/sb")) return json(sessionB);
+      if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
+      return json({ error: { code: "not_found", message: "なし" } }, 404);
+    });
+    render(<ParticipantEventPage eventId="e1" />);
+    await screen.findByText("Bの問い");
+    fail = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
+    });
+    expect(screen.getByText("Bの問い")).toBeInTheDocument();
+    expect(screen.queryByText(/失敗/)).not.toBeInTheDocument();
   });
 });
 
@@ -141,29 +129,25 @@ describe("テーマの一覧", () => {
 describe("開始を待つ案内", () => {
   it("下書きのイベントは、まだ始まっていないと出し、公開されたら自動で切り替わる", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      let draft = true;
-      stubFetch((url) => {
-        if (url.endsWith("/events/e1/public")) {
-          return draft
-            ? json({ id: "e1", status: "draft", name: "", description: "", openSessionIds: null, sessions: [] })
-            : json({ id: "e1", status: "active", name: "ワークショップ", description: "", openSessionIds: ["sb"], sessions: [sessionB] });
-        }
-        if (url.endsWith("/sessions/sb")) return json(sessionB);
-        if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
-        return json({ error: { code: "not_found", message: "なし" } }, 404);
-      });
-      render(<ParticipantEventPage eventId="e1" />);
-      expect(await screen.findByText("このイベントは、まだ始まっていません")).toBeInTheDocument();
-      expect(screen.getByText(/開始をお待ちください/)).toBeInTheDocument();
-      draft = false;
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
-      });
-      expect(await screen.findByText("Bの問い")).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+    let draft = true;
+    stubFetch((url) => {
+      if (url.endsWith("/events/e1/public")) {
+        return draft
+          ? json({ id: "e1", status: "draft", name: "", description: "", openSessionIds: null, sessions: [] })
+          : json({ id: "e1", status: "active", name: "ワークショップ", description: "", openSessionIds: ["sb"], sessions: [sessionB] });
+      }
+      if (url.endsWith("/sessions/sb")) return json(sessionB);
+      if (url.endsWith("/sessions/sb/opinions")) return json({ hidden: false, opinions: [] });
+      return json({ error: { code: "not_found", message: "なし" } }, 404);
+    });
+    render(<ParticipantEventPage eventId="e1" />);
+    expect(await screen.findByText("このイベントは、まだ始まっていません")).toBeInTheDocument();
+    expect(screen.getByText(/開始をお待ちください/)).toBeInTheDocument();
+    draft = false;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + 100);
+    });
+    expect(await screen.findByText("Bの問い")).toBeInTheDocument();
   });
 
   it("公開済みでも、テーマがまだ無いときは、開始をお待ちくださいと出す", async () => {

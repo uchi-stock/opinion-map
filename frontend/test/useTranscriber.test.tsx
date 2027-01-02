@@ -51,8 +51,6 @@ describe("useTranscriber", () => {
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
   });
   afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
     delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
   });
 

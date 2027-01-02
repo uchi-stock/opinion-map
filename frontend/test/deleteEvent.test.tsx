@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAdminApi } from "../src/api/admin.ts";
 import type { EventRecord } from "../src/api/types.ts";
 import { DeleteEventSection } from "../src/components/admin/DeleteEventSection.tsx";
@@ -24,9 +24,6 @@ const api = createAdminApi("token");
 const describeError = (e: unknown) => (e as Error).message;
 const button = () => screen.getByRole("button", { name: "このイベントを削除する" });
 const nameInput = () => screen.getByLabelText(/イベント名「カンファレンス」を入力/);
-
-beforeEach(() => window.localStorage.clear());
-afterEach(() => vi.unstubAllGlobals());
 
 describe("イベントの削除の欄", () => {
   it("イベント名を正しく入力するまで、削除できない。入力すると、削除を送る", async () => {

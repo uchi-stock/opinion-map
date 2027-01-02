@@ -1,12 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { App, routeOf } from "../src/App.tsx";
 import { VersionInfo } from "../src/components/VersionInfo.tsx";
 import { json, SESSION, stubFetch } from "./helpers.ts";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("ルーティング", () => {
   it("パスから画面を決める", () => {

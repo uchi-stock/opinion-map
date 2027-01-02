@@ -2,6 +2,7 @@ import { CreateTableCommand, DynamoDBClient, UpdateTimeToLiveCommand } from "@aw
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { describe, expect, it } from "vitest";
 import { createDynamoRepositories } from "../../core/src/repositories/dynamoRepositories.js";
+import { purgeOperatorTokens } from "../scripts/purgeOperatorTokens.js";
 import { DynamoKvStore, GSI1_NAME } from "../src/repositories/dynamoKvStore.js";
 import { MemoryKvStore, type KvItem, type KvStore } from "../../core/src/repositories/kvStore.js";
 
@@ -14,15 +15,17 @@ const ENDPOINT = process.env["DYNAMODB_ENDPOINT"];
 
 const TABLE = `opinion-map-test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-async function createLocalStore(): Promise<KvStore> {
-  const raw = new DynamoDBClient({
+const createLocalClient = () =>
+  new DynamoDBClient({
     endpoint: ENDPOINT,
     region: "ap-northeast-1",
     credentials: { accessKeyId: "local", secretAccessKey: "local" },
   });
+
+async function createTable(raw: DynamoDBClient, tableName: string): Promise<void> {
   await raw.send(
     new CreateTableCommand({
-      TableName: TABLE,
+      TableName: tableName,
       BillingMode: "PAY_PER_REQUEST",
       AttributeDefinitions: [
         { AttributeName: "pk", AttributeType: "S" },
@@ -42,7 +45,12 @@ async function createLocalStore(): Promise<KvStore> {
       ],
     }),
   );
-  await raw.send(new UpdateTimeToLiveCommand({ TableName: TABLE, TimeToLiveSpecification: { AttributeName: "ttl", Enabled: true } })).catch(() => {});
+  await raw.send(new UpdateTimeToLiveCommand({ TableName: tableName, TimeToLiveSpecification: { AttributeName: "ttl", Enabled: true } })).catch(() => {});
+}
+
+async function createLocalStore(): Promise<KvStore> {
+  const raw = createLocalClient();
+  await createTable(raw, TABLE);
   return new DynamoKvStore(DynamoDBDocumentClient.from(raw), TABLE);
 }
 
@@ -209,6 +217,25 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
       });
     });
   }
+
+  describe("廃止した運営者トークンの後始末(#218)", () => {
+    it("OPTOKEN# と OPTOKENHASH# の項目だけを消す", async () => {
+      const table = `${TABLE}-purge`;
+      const raw = createLocalClient();
+      await createTable(raw, table);
+      const client = DynamoDBDocumentClient.from(raw);
+      const store = new DynamoKvStore(client, table);
+      const targets = ["OPTOKEN#1", "OPTOKENHASH#h1", "OPTOKENHASH#h2"];
+      const others = ["OPTOKEN", "OPTOKENS#1", "EVENT#1", "X#OPTOKEN#1"];
+      for (const pk of [...targets, ...others]) await store.put({ pk, data: 1 });
+
+      expect(await purgeOperatorTokens(client, table, "count")).toMatchObject({ found: { "OPTOKEN#": 1, "OPTOKENHASH#": 2 }, deleted: 0 });
+      expect(await purgeOperatorTokens(client, table, "delete")).toMatchObject({ deleted: 3, remaining: 0 });
+
+      for (const pk of targets) expect(await store.get(pk)).toBeUndefined();
+      for (const pk of others) expect(await store.get(pk)).toBeDefined();
+    });
+  });
 
   describe("リポジトリ(DynamoDB 実装)の並行", () => {
     const at = "2026-01-01T00:00:00.000Z";

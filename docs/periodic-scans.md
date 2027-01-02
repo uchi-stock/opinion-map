@@ -45,4 +45,4 @@ Actions の「定期スキャン」→「Run workflow」で、`main` を選ぶ�
 適用する PR では、次のことも行う。
 
 - `uses:` の版を、ほかのワークフローと同じにする。違うと、CI が失敗する
-- パッチのファイルと、この文書と `deploy-aws-oidc.md` のパッチの説明を消す
+- パッチのファイルと、この文書と [`deploy-aws-oidc.md`](deploy-aws-oidc.md) のパッチの説明を消す

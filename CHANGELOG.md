@@ -1,3 +1,10 @@
+# [1.37.0](https://github.com/uchi-stock/opinion-map/compare/v1.36.5...v1.37.0) (2027-01-02)
+
+
+### Features
+
+* **monitoring:** 締め切りの自動分析と付箋の候補の失敗、定期実行の停止を監視に出す ([80389ab](https://github.com/uchi-stock/opinion-map/commit/80389ab5459b0dee84e024a6d87c87d1135ac586))
+
 ## [1.36.5](https://github.com/uchi-stock/opinion-map/compare/v1.36.4...v1.36.5) (2027-01-02)
 
 

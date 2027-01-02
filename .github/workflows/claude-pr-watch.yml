@@ -17,10 +17,10 @@ permissions:
 jobs:
   watch:
     if: github.event.workflow_run.head_repository.full_name == github.repository
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.321.3
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.321.4
     with:
       model: claude-sonnet-5-6
-      self_ref: v2.321.3
+      self_ref: v2.321.4
       node_version: "22"
       setup_command: npm ci
       check_tools: Bash(npm run test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npm run lint:complexity:*)

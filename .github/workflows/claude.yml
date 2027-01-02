@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   claude:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.321.3
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.321.4
     with:
       node_version: "22"
       setup_command: npm ci

@@ -30,7 +30,7 @@ jobs:
   # mainへのマージごとに、Conventional Commitsからバージョンを採番する
   release:
     if: github.event_name == 'push'
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.321.4
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.322.0
     with:
       enable_shared_release_config: true
     secrets:

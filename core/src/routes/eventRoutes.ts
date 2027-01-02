@@ -1,10 +1,19 @@
 import type { PublicEventList } from "../api/contract.js";
+import type { EventRecord } from "../domain/types.js";
 import type { Route, RouteDeps } from "./types.js";
 import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseSessionCreate, parseSessionPatch } from "../domain/validation.js";
 
 /** eventRoutes: このグループのAPIの定義 */
 export function eventRoutes(d: RouteDeps): Route[] {
   const { ctx, events, deletion, sessions, opinions, summaries, usage, admins } = d;
+  /** 作った管理者のプロフィール画像を、イベントに添える */
+  const withCreatorPictures = async (records: EventRecord[]) => {
+    const pictures = new Map((await admins.list()).map((a) => [a.email, a.picture]));
+    return records.map((e) => {
+      const picture = e.createdBy ? pictures.get(e.createdBy) : undefined;
+      return picture ? { ...e, creatorPicture: picture } : e;
+    });
+  };
   return [
     {
       method: "POST",
@@ -19,16 +28,14 @@ export function eventRoutes(d: RouteDeps): Route[] {
       method: "GET",
       pattern: /^\/events$/,
       admin: true,
-      handle: async () => {
-        const all = await events.list();
-        // 作った管理者のプロフィール画像を、一覧に添える
-        const pictures = new Map((await admins.list()).map((a) => [a.email, a.picture]));
-        const withCreator = all.map((e) => {
-          const picture = e.createdBy ? pictures.get(e.createdBy) : undefined;
-          return picture ? { ...e, creatorPicture: picture } : e;
-        });
-        return { status: 200, data: { events: withCreator } };
-      },
+      handle: async () => ({ status: 200, data: { events: await withCreatorPictures(await events.list()) } }),
+    },
+    {
+      // 一覧の1件と同じ形
+      method: "GET",
+      pattern: /^\/events\/(?<id>[^/]+)$/,
+      admin: true,
+      handle: async ({ params }) => ({ status: 200, data: (await withCreatorPictures([await events.get(params["id"]!)]))[0] }),
     },
     {
       method: "PATCH",
@@ -66,6 +73,16 @@ export function eventRoutes(d: RouteDeps): Route[] {
       handle: async ({ params }) => ({
         status: 200,
         data: { sessions: await sessions.listByEvent(params["id"]!), serverNow: ctx.now().toISOString() },
+      }),
+    },
+    {
+      // 参加者向けの GET /sessions/:id とは、形を混ぜない。イベントとテーマの組が合わなければ 404
+      method: "GET",
+      pattern: /^\/events\/(?<id>[^/]+)\/sessions\/(?<sessionId>[^/]+)$/,
+      admin: true,
+      handle: async ({ params }) => ({
+        status: 200,
+        data: { session: await sessions.getInEvent(params["id"]!, params["sessionId"]!), serverNow: ctx.now().toISOString() },
       }),
     },
     {

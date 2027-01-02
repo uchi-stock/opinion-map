@@ -229,6 +229,8 @@ describe("イベントの作成者とアイコン", () => {
     expect(created.createdBy).toBe("owner@example.com");
     const list = (await call("GET", "/events", session)).json.events as { id: string; createdBy?: string; creatorPicture?: string }[];
     expect(list.find((e) => e.id === created.id)).toMatchObject({ createdBy: "owner@example.com", creatorPicture: PICTURE });
+    // 1件を取るAPIも、同じ形にする
+    expect((await call("GET", `/events/${created.id}`, session)).json).toMatchObject({ creatorPicture: PICTURE });
   });
 
   it("合言葉(トークン)で作ったイベントは、(token) と記録する。画像は添えない", async () => {

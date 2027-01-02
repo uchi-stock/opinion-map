@@ -65,7 +65,11 @@ describe("イベントの削除の欄", () => {
 
 describe("削除の途中のイベント", () => {
   const backend = (record: EventRecord) =>
-    stubFetch((url) => json(url.endsWith("/me") ? { role: "owner" } : url.endsWith("/events") ? { events: [record] } : { admins: [] }));
+    stubFetch((url) => {
+      if (url.endsWith("/me")) return json({ role: "owner" });
+      if (url.endsWith("/events/e1")) return json(record);
+      return json(url.endsWith("/events") ? { events: [record] } : { admins: [] });
+    });
 
   it("一覧では「削除中」と出し、開けない", async () => {
     saveAdminToken("token");

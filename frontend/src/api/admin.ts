@@ -13,6 +13,7 @@ import type {
   Proposal,
   ProposalList,
   AdminOpinionList,
+  SessionDetail,
   SessionFormat,
   SessionList,
   SessionRecord,
@@ -41,6 +42,9 @@ export function createAdminApi(token: string) {
     async listEvents(): Promise<EventRecord[]> {
       return (await send<{ events: EventRecord[] }>("GET", "/events")).events;
     },
+    getEvent(id: string): Promise<EventRecord> {
+      return send("GET", `/events/${enc(id)}`);
+    },
     createEvent(input: { name: string; description: string }): Promise<EventRecord> {
       return send("POST", "/events", input);
     },
@@ -63,6 +67,10 @@ export function createAdminApi(token: string) {
     },
     listSessions(eventId: string): Promise<SessionList> {
       return send("GET", `/events/${enc(eventId)}/sessions`);
+    },
+    /** イベントのテーマを1件読む。組が合わなければ404 */
+    getEventSession(eventId: string, sessionId: string): Promise<SessionDetail> {
+      return send("GET", `/events/${enc(eventId)}/sessions/${enc(sessionId)}`);
     },
     createSession(eventId: string, input: SessionInput): Promise<SessionRecord> {
       return send("POST", `/events/${enc(eventId)}/sessions`, input);

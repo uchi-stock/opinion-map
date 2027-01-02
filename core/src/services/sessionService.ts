@@ -74,6 +74,14 @@ export function createSessionService(ctx: ServiceContext) {
 
     get: load,
 
+    /** このイベントのテーマを1件読む。別のイベントのテーマは、存在しないものとして扱う */
+    async getInEvent(eventId: string, sessionId: string): Promise<SessionRecord> {
+      if (!(await ctx.repos.events.get(eventId))) throw notFound("イベント");
+      const session = await load(sessionId);
+      if (session.eventId !== eventId) throw notFound("テーマ");
+      return session;
+    },
+
     /** 議論の記録を保存する。記録を同時に書いたときは、後の保存が残る(更新日時で分かる)。設定の変更は消さない */
     async saveNotes(id: string, input: NotesInput): Promise<SessionRecord> {
       return change(id, (session) => {

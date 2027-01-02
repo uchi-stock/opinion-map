@@ -99,6 +99,12 @@ export interface SessionList {
   serverNow: string;
 }
 
+/** 管理者向けのテーマ1件。serverNow は、一覧と同じ */
+export interface SessionDetail {
+  session: SessionRecord;
+  serverNow: string;
+}
+
 export type AnalysisStatus = "queued" | "running" | "succeeded" | "failed";
 
 export interface AnalysisCluster {

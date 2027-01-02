@@ -18,6 +18,7 @@ import { withBase } from "../../lib/paths.ts";
 import { useHashFlag } from "../../lib/useHashFlag.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { REFRESH_INTERVAL_MS, useVisiblePolling } from "../../lib/useVisiblePolling.ts";
+import { describeNotFound } from "./useEventRecord.ts";
 
 export function AdminSessionPage({ eventId, sessionId }: { eventId: string; sessionId: string }) {
   return (
@@ -158,20 +159,17 @@ function SessionContent({
 }) {
   const { state, reload, refresh } = useLoad(
     async () => {
-      const [events, list, opinions, latest] = await Promise.all([
-        api.listEvents(),
+      const [event, detail, opinions, latest] = await Promise.all([
+        api.getEvent(eventId),
         // 受け取った時点の端末の時刻は、ほかの読み込みを待たずに記録する
-        api.listSessions(eventId).then((l) => ({ ...l, receivedAt: Date.now() })),
+        api.getEventSession(eventId, sessionId).then((d) => ({ ...d, receivedAt: Date.now() })),
         api.listOpinions(sessionId),
         latestAnalysis(api, sessionId),
       ]);
-      const event = events.find((e) => e.id === eventId);
-      const session = list.sessions.find((s) => s.id === sessionId);
-      if (!event || !session) throw new Error("not_found");
-      const clock = { serverNow: list.serverNow, receivedAt: list.receivedAt };
-      return { event, session, clock, opinions: opinions.opinions, latest, analysis: latest?.run.result ?? null };
+      const clock = { serverNow: detail.serverNow, receivedAt: detail.receivedAt };
+      return { event, session: detail.session, clock, opinions: opinions.opinions, latest, analysis: latest?.run.result ?? null };
     },
-    (e) => (e instanceof Error && e.message === "not_found" ? "テーマが見つかりません。" : describeError(e)),
+    describeNotFound("テーマが見つかりません。", describeError),
     [api, eventId, sessionId],
   );
 

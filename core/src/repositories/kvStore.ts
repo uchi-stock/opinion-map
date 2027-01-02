@@ -42,8 +42,8 @@ export interface KvStore {
    * 条件を満たさない書き込みがあれば、何も書かず、"conflict" を返す。
    */
   transactWrite(ops: WriteOp[]): Promise<"ok" | "conflict">;
-  /** gsi1pk が一致する項目を、gsi1sk の昇順で返す。fromSk 以上に絞れる。limit を指定すると、その件数まで */
-  queryByGsi1(gsi1pk: string, options?: { fromSk?: string; limit?: number }): Promise<KvItem[]>;
+  /** gsi1pk が一致する項目を、gsi1sk の昇順で返す。fromSk 以上、toSk 以下に絞れる。limit を指定すると、その件数まで */
+  queryByGsi1(gsi1pk: string, options?: { fromSk?: string; toSk?: string; limit?: number }): Promise<KvItem[]>;
   /** queryByGsi1 の件数だけ */
   countByGsi1(gsi1pk: string, options?: { fromSk?: string }): Promise<number>;
   /** 条件付きの削除。条件を満たさなければ、何もせず false を返す */
@@ -118,14 +118,15 @@ export class MemoryKvStore implements KvStore {
     return existing !== undefined && dataField(existing, op.ifDataEquals.field) === op.ifDataEquals.value;
   }
 
-  private query(gsi1pk: string, fromSk: string | undefined): KvItem[] {
+  private query(gsi1pk: string, fromSk: string | undefined, toSk?: string): KvItem[] {
+    const inRange = (sk: string) => (fromSk === undefined || sk >= fromSk) && (toSk === undefined || sk <= toSk);
     return [...this.items.values()]
-      .filter((i) => i.gsi1pk === gsi1pk && i.gsi1sk !== undefined && (fromSk === undefined || i.gsi1sk >= fromSk))
+      .filter((i) => i.gsi1pk === gsi1pk && i.gsi1sk !== undefined && inRange(i.gsi1sk))
       .sort((a, b) => (a.gsi1sk! < b.gsi1sk! ? -1 : a.gsi1sk! > b.gsi1sk! ? 1 : 0));
   }
 
-  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; limit?: number } = {}): Promise<KvItem[]> {
-    return this.query(gsi1pk, options.fromSk)
+  async queryByGsi1(gsi1pk: string, options: { fromSk?: string; toSk?: string; limit?: number } = {}): Promise<KvItem[]> {
+    return this.query(gsi1pk, options.fromSk, options.toSk)
       .slice(0, options.limit)
       .map((i) => structuredClone(i));
   }

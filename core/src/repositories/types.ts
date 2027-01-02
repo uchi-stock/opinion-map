@@ -27,6 +27,11 @@ export interface SessionRepository {
    */
   update(session: SessionRecord): Promise<boolean>;
   remove(id: string): Promise<void>;
+  /**
+   * 公開中で、締め切りが nowIso 以前のテーマのID。締め切りの古い順。
+   * 索引が遅れて反映されることがあるので、呼び出し側は、テーマを読んで確かめること
+   */
+  listDueDeadlines(nowIso: string): Promise<string[]>;
 }
 
 export interface OpinionRepository {

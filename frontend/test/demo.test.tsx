@@ -80,6 +80,20 @@ describe("デモ版のデータ置き場", () => {
     expect(await repos.sessions.get("s1")).toMatchObject({ title: "先", version: 1 });
   });
 
+  it("締め切りが来た公開中のテーマだけを、締め切りの古い順に返す", async () => {
+    const { storage } = fakeStorage();
+    const repos = createStorageRepositories(storage);
+    const base = { eventId: "e1", title: "T", prompt: "問い", format: "talk", showOpinionsToParticipants: true, createdAt: at, updatedAt: at } as const;
+    const early = "2026-01-01T01:00:00.000Z";
+    const late = "2026-01-01T02:00:00.000Z";
+    await repos.sessions.create({ ...base, id: "late", status: "active", deadlineAt: late });
+    await repos.sessions.create({ ...base, id: "early", status: "active", deadlineAt: early });
+    await repos.sessions.create({ ...base, id: "draft", status: "draft", deadlineAt: early });
+    await repos.sessions.create({ ...base, id: "none", status: "active" });
+    expect(await repos.sessions.listDueDeadlines(early)).toEqual(["early"]);
+    expect(await repos.sessions.listDueDeadlines(late)).toEqual(["early", "late"]);
+  });
+
   it("壊れた保存内容でも、例外を投げず、空として扱う", async () => {
     const { storage, map } = fakeStorage();
     map.set(DEMO_DATA_KEY, "{not json");

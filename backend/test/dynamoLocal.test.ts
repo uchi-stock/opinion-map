@@ -135,6 +135,8 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
         expect((await s.queryByGsi1("LIST", { fromSk: "002" })).map((i) => i.gsi1sk)).toEqual(["002", "003"]);
         expect(await s.countByGsi1("LIST")).toBe(3);
         expect(await s.countByGsi1("LIST", { fromSk: "003" })).toBe(1);
+        expect((await s.queryByGsi1("LIST", { toSk: "002" })).map((i) => i.gsi1sk)).toEqual(["001", "002"]);
+        expect((await s.queryByGsi1("LIST", { fromSk: "002", toSk: "002" })).map((i) => i.gsi1sk)).toEqual(["002"]);
       });
 
       it("dataEquals は、data の項目が期待の値のときだけ書く", async () => {
@@ -240,6 +242,32 @@ describeLocal("DynamoDB Local に対する保存先の契約", () => {
       expect((await repos.sessions.get("s1"))?.version).toBe(1);
       expect(await repos.sessions.update({ ...session, version: 1 })).toBe(true);
       expect((await repos.sessions.get("s1"))?.version).toBe(2);
+    });
+
+    it("締め切りの索引は、テーマの作成・更新・削除と一緒に増減する", async () => {
+      const repos = createDynamoRepositories(await fresh("dynamo"));
+      const session = {
+        id: "s1",
+        eventId: "e1",
+        title: "題",
+        prompt: "問い",
+        format: "talk" as const,
+        status: "active" as const,
+        deadlineAt: at,
+        showOpinionsToParticipants: true,
+        createdAt: at,
+        updatedAt: at,
+      };
+      // GSI は結果整合。反映を待ってから確かめる
+      const due = () => expect.poll(() => repos.sessions.listDueDeadlines(at), { timeout: 3000 });
+      await repos.sessions.create(session);
+      await due().toEqual(["s1"]);
+      expect(await repos.sessions.update({ ...session, status: "closed" })).toBe(true);
+      await due().toEqual([]);
+      expect(await repos.sessions.update({ ...session, version: 1 })).toBe(true);
+      await due().toEqual(["s1"]);
+      await repos.sessions.remove("s1");
+      await due().toEqual([]);
     });
 
     it("同じ送信IDの投稿を同時に送っても、1件だけ作られる", async () => {

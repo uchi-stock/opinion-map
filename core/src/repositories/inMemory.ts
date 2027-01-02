@@ -1,6 +1,7 @@
 import { inputOpinionIds, type AnalysisRunRecord, type AnalysisRunSummary } from "../analysis/types.js";
 import type { InsightRecord } from "../insights/types.js";
 import type { AdminRecord, ProposalRecord, ReactionRecord, EventRecord, OpinionRecord, SessionRecord } from "../domain/types.js";
+import { dueSessionIds } from "./deadlines.js";
 import type { Repositories } from "./types.js";
 
 /** テストとローカル開発用。プロセスが終わると消える */
@@ -67,6 +68,9 @@ export function createInMemoryRepositories(): Repositories {
       },
       async remove(id) {
         sessions.delete(id);
+      },
+      async listDueDeadlines(nowIso) {
+        return dueSessionIds([...sessions.values()], nowIso);
       },
     },
     opinions: {

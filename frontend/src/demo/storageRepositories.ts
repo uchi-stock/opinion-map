@@ -1,3 +1,4 @@
+import { dueSessionIds } from "../../../core/src/repositories/deadlines.ts";
 import type { Repositories } from "../../../core/src/repositories/types.ts";
 import type { Data } from "./storageData.ts";
 import { createStorageRemovals } from "./storageRemovals.ts";
@@ -95,6 +96,9 @@ export function createStorageRepositories(storage: KeyValueStorage): Repositorie
         d.sessions = d.sessions.map((s) => (s.id === session.id ? { ...session, version: version + 1 } : s));
         write(d);
         return true;
+      },
+      async listDueDeadlines(nowIso) {
+        return dueSessionIds(read().sessions, nowIso);
       },
     },
     opinions: {

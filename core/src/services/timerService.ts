@@ -1,4 +1,5 @@
 import type { SessionRecord } from "../domain/types.js";
+import { AppError } from "../lib/errors.js";
 import type { AnalysisService } from "./analysisService.js";
 import type { ServiceContext } from "./context.js";
 
@@ -17,20 +18,26 @@ export function createTimerService(ctx: ServiceContext, analyses: AnalysisServic
     return ctx.repos.sessions.update({ ...rest, status: "closed", updatedAt: ctx.now().toISOString() });
   }
 
+  /** 監視のログに残す。エラーの説明は本文を含みうるので、短い理由の符号だけを出す */
+  function logAnalysisFailed(sessionId: string, code: string): void {
+    ctx.log("timer_analysis_failed", { sessionId, code });
+  }
+
   /** 投稿があるときだけ、分析を始める。失敗しても、ほかのテーマの処理を止めない */
   async function startAnalysisIfAny(sessionId: string): Promise<void> {
-    if (!analyses) return;
     if ((await ctx.repos.opinions.listBySession(sessionId)).length === 0) return;
+    if (!analyses) return logAnalysisFailed(sessionId, "analysis_unavailable");
     try {
       await analyses.start(sessionId);
-    } catch {
-      ctx.log("timer_analysis_failed", { sessionId });
+    } catch (error) {
+      logAnalysisFailed(sessionId, error instanceof AppError ? error.code : "unknown");
     }
   }
 
   /** 締め切って、分析を始める。読んだあとに更新されていたら、飛ばして false。次の回に、新しい内容で、もう一度見る */
   async function closeAndAnalyze(session: SessionRecord): Promise<boolean> {
     if (!(await closeSession(session))) return false;
+    ctx.log("timer_closed", { sessionId: session.id });
     await startAnalysisIfAny(session.id);
     return true;
   }

@@ -13,24 +13,40 @@ import type { UsageService } from "./usageService.js";
  * 候補は保存しない。使う人が確かめて、編集してから、ふつうの投稿として送る。
  */
 export function createTranscriptService(ctx: ServiceContext, provider: InsightProvider, usage: UsageService, opinionMaxLength = DEFAULT_OPINION_MAX_LENGTH) {
+  /** 上限(429)とAIの失敗(502)を、監視のログに残す。話した内容とエラーの説明は、入れない */
+  function logFailure(sessionId: string, error: unknown): void {
+    if (!(error instanceof AppError)) return;
+    if (error.status === 429) ctx.log("transcript_limited", { sessionId, code: error.code });
+    if (error.status === 502) ctx.log("transcript_failed", { sessionId, code: error.code });
+  }
+
+  async function extractCandidates(sessionId: string, { text, deviceId }: { text: string; deviceId: string }): Promise<OpinionCandidate[]> {
+    const session = await ctx.repos.sessions.get(sessionId);
+    if (!session) throw notFound("テーマ");
+    const event = await ctx.repos.events.get(session.eventId);
+    if (!event || event.deletingAt !== undefined) throw notFound("テーマ");
+    // 投稿を受け付けていないテーマでは、AIを呼ばない(課金と悪用を避ける)
+    if (!isAccepting(event, session, ctx.now())) throw badRequest("not_accepting", "いま投稿を受け付けていないため、付箋の候補を作れません");
+    // 課金が発生する前に、上限を使う
+    await usage.consumeTranscript({ sessionId, eventId: session.eventId, deviceId });
+    let raw: unknown;
+    try {
+      raw = await provider.extractOpinions({ question: session.prompt, text });
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError(502, "provider_unreachable", "付箋の候補を作るAIに接続できませんでした");
+    }
+    return validateCandidates(raw, opinionMaxLength);
+  }
+
   return {
-    async extract(sessionId: string, { text, deviceId }: { text: string; deviceId: string }): Promise<OpinionCandidate[]> {
-      const session = await ctx.repos.sessions.get(sessionId);
-      if (!session) throw notFound("テーマ");
-      const event = await ctx.repos.events.get(session.eventId);
-      if (!event || event.deletingAt !== undefined) throw notFound("テーマ");
-      // 投稿を受け付けていないテーマでは、AIを呼ばない(課金と悪用を避ける)
-      if (!isAccepting(event, session, ctx.now())) throw badRequest("not_accepting", "いま投稿を受け付けていないため、付箋の候補を作れません");
-      // 課金が発生する前に、上限を使う
-      await usage.consumeTranscript({ sessionId, eventId: session.eventId, deviceId });
-      let raw: unknown;
+    async extract(sessionId: string, input: { text: string; deviceId: string }): Promise<OpinionCandidate[]> {
       try {
-        raw = await provider.extractOpinions({ question: session.prompt, text });
+        return await extractCandidates(sessionId, input);
       } catch (error) {
-        if (error instanceof AppError) throw error;
-        throw new AppError(502, "provider_unreachable", "付箋の候補を作るAIに接続できませんでした");
+        logFailure(sessionId, error);
+        throw error;
       }
-      return validateCandidates(raw, opinionMaxLength);
     },
   };
 }

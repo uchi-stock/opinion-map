@@ -86,6 +86,8 @@ export async function installDemoApi(options: DemoOptions = {}) {
     // 本物の分析ではない。取りこぼしの表示を確かめられるよう、最後の投稿を結果から外す
     insightProvider: new FakeInsightProvider(),
     analysisProvider: new FakeAnalysisProvider((_o, i, total) => total > 2 && i === total - 1),
+    // 運用監視のログは、本番だけで使う。デモでは出さない(定期実行のたびに、コンソールが埋まるため)
+    log: () => {},
   });
   await seedIfEmpty(app, repos, nextIds);
 

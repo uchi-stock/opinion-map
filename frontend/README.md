@@ -61,6 +61,17 @@ FCP・LCP・CLSと、CSS・JavaScript・フォントの転送量は、コメン�
 npm run lighthouse --workspace frontend
 ```
 
+### 読み込みの重さの上限
+
+PRのCIで、本番ビルドの大きさを`size-limit`で測る。結果は、PRのコメントに出る。
+上限は、`.size-limit.js` に書く。超えてもマージは止まらないので、コメントで判定を確かめる。
+
+手元で実行するには、次を実行する。本番ビルドをしてから測る。
+
+```sh
+npm run size --workspace frontend
+```
+
 ### 意見が多いときのボード
 
 デモ版は、URLに `?demoOpinions=500` を付けて開くと、サンプルのテーマの意見が500件になる（上限1500件）。

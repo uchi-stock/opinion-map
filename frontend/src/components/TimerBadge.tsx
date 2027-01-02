@@ -12,11 +12,22 @@ export function formatRemaining(seconds: number): string {
 /**
  * 制限時間の残りを出す。端末の時計はずれていることがあるため、
  * サーバーの時刻(serverNow)と受け取った時点の差から、締め切りまでの残りを求める。
+ * 読み込みより後で表示し直す画面は、受け取った時点の端末の時刻(receivedAt)を渡す。
  * 0になったら onExpire を1回呼ぶ(画面の状態をサーバーから取り直す)。
  */
-export function TimerBadge({ deadlineAt, serverNow, onExpire }: { deadlineAt: string; serverNow: string; onExpire?: () => void }) {
+export function TimerBadge({
+  deadlineAt,
+  serverNow,
+  receivedAt,
+  onExpire,
+}: {
+  deadlineAt: string;
+  serverNow: string;
+  receivedAt?: number;
+  onExpire?: () => void;
+}) {
   // サーバーの時刻と、端末の時刻の差。受け取った時点で固定する
-  const offset = useMemo(() => Date.parse(serverNow) - Date.now(), [serverNow]);
+  const offset = useMemo(() => Date.parse(serverNow) - (receivedAt ?? Date.now()), [serverNow, receivedAt]);
   const remainingNow = () => (Date.parse(deadlineAt) - (Date.now() + offset)) / 1000;
   const [remaining, setRemaining] = useState(remainingNow);
   const expired = useRef(false);

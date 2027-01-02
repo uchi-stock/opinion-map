@@ -62,7 +62,11 @@ export function eventRoutes(d: RouteDeps): Route[] {
       method: "GET",
       pattern: /^\/events\/(?<id>[^/]+)\/sessions$/,
       admin: true,
-      handle: async ({ params }) => ({ status: 200, data: { sessions: await sessions.listByEvent(params["id"]!) } }),
+      // serverNow は、画面が残り時間を、端末の時計に頼らず出すために使う
+      handle: async ({ params }) => ({
+        status: 200,
+        data: { sessions: await sessions.listByEvent(params["id"]!), serverNow: ctx.now().toISOString() },
+      }),
     },
     {
       method: "PATCH",

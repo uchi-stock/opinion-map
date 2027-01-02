@@ -104,7 +104,7 @@ npm run build
 Playwright で、デモ版（バックエンドがブラウザの中で動く）を通して確かめる。AWS は要らない。
 
 - 実行: `npm run test:e2e`（デモ版のビルドと配信は、`playwright.config.ts` が行う）
-- 対象: トップページ、参加者の投稿・一覧・いいね、管理画面のイベント一覧
+- 対象: トップページ、参加者の投稿・一覧・いいね、管理画面（イベント一覧、分析の結果、議題の提案、議論の記録）
 - iPhone 相当の幅（iPhone 13）と、デスクトップの両方で実行する。横にはみ出していないことも確かめる
 - CI は chromium だけを入れるため、WebKit は使わない。iPhone は chromium で幅と操作を再現する
 - Google ログインの画面は、外部サービスのため対象外にしている
@@ -119,6 +119,15 @@ dev-standards の共通テーマ（`shared/ui/bootstrap-theme.css`）を使う�
 - フォントは、外部CDNを使わず、`@fontsource/m-plus-rounded-1c` で配信ファイルに含める
 - フォントのCSSは、`src/main.tsx` で動的に `import()` し、最初のCSSから分ける。読めるまでは、端末のフォントで表示する
 - ダークモードの切り替え（`data-bs-theme`）は、まだ組み込んでいない
+
+## Bootstrapの絞り込み
+
+最初の表示を軽くするため、Bootstrapは、使っているクラスの規則だけをビルドに入れる（`bootstrapPurge.ts`）。
+
+- `src` のソースと `index.html` に現れる語を、使っているクラスとみなす。書いたクラスは、そのまま使える
+- `` `alert-${kind}` `` のようにクラス名を組み立てるときは、`DYNAMIC_CLASSES` に登録する。登録が漏れると、テストが失敗する
+- 文字列の連結（`"alert-" + kind`）は、テストが見つけられないため、使わない
+- 落とすのは、Bootstrapの規則だけである。`app.css` と共通テーマは変えない
 
 ## PWA（ホーム画面に追加）
 

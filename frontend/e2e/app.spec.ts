@@ -1,11 +1,6 @@
 import { expect, test } from "./fixtures.ts";
+import { expectNoHorizontalOverflow } from "./layout.ts";
 import { captureScreenshot } from "./screenshot.ts";
-
-// 画面の横幅を超えてはみ出していないこと(iPhone で崩れていないこと)
-async function expectNoHorizontalOverflow(page: import("@playwright/test").Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 // ヘッダーが付いていないと、違反が 0 件でも意味が無いので、付いていることを確かめる
 test("画面に、CSP(Report-Only)のヘッダーが付く", async ({ page }) => {
@@ -15,13 +10,19 @@ test("画面に、CSP(Report-Only)のヘッダーが付く", async ({ page }) =>
   }
 });
 
-// 日本語フォントの @font-face の宣言は大きい。最初の表示を止めないよう、後から読む(issue #214)
-test.describe("フォントの読み込み", () => {
+// 最初の表示を止めないよう、最初に読む CSS を小さくする(issue #214)。日本語フォントの @font-face の宣言は、後から読む
+test.describe("最初に読む CSS", () => {
   // 最初の HTML が読む CSS の URL
   async function initialStylesheets(request: import("@playwright/test").APIRequestContext): Promise<string[]> {
     const html = await (await request.get("/")).text();
     return [...html.matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"/g)].map((match) => match[1]!);
   }
+
+  test("Bootstrap は、使っているクラスの規則だけを、最初に読む CSS に入れる", async ({ request }) => {
+    const css = (await Promise.all((await initialStylesheets(request)).map(async (href) => (await request.get(href)).text()))).join("");
+    expect(css).toContain(".btn-primary");
+    expect(css).not.toContain(".accordion-button");
+  });
 
   test("フォントの宣言は、最初に読む CSS に入れず、後から読む", async ({ page, request }) => {
     const hrefs = await initialStylesheets(request);

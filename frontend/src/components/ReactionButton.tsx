@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiError, reactToOpinion } from "../api/client.ts";
 import { getVoterId, loadReacted, saveReacted } from "../lib/reactions.ts";
+import type { ReactionResult } from "../api/types.ts";
 
 /**
  * 「いいね」のボタン。押すと付き、もう一度押すと外れる。
@@ -18,7 +19,7 @@ export function ReactionButton({
   disabled: boolean;
   onChanged: (count: number) => void;
   /** いいねを送る関数。提案へのいいねでは、提案用のものを渡す */
-  react?: (id: string, voterId: string, reacted: boolean) => Promise<{ reacted: boolean; count: number }>;
+  react?: (id: string, voterId: string, reacted: boolean) => Promise<ReactionResult>;
 }) {
   const [reacted, setReacted] = useState(() => loadReacted().has(opinionId));
   const [busy, setBusy] = useState(false);

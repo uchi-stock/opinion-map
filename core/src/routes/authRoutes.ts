@@ -1,3 +1,4 @@
+import type { AdminAccount, AdminAccountList, AdminRemoveResult, HealthResult, LoginResult, Me } from "../api/contract.js";
 import type { Route, RouteDeps } from "./types.js";
 import { AppError, forbidden, unauthorized } from "../lib/errors.js";
 import { signSession } from "../lib/jwt.js";
@@ -11,7 +12,7 @@ export function authRoutes(d: RouteDeps): Route[] {
       method: "GET",
       pattern: /^\/health$/,
       admin: false,
-      handle: async () => ({ status: 200, data: { status: "ok" } }),
+      handle: async () => ({ status: 200, data: { status: "ok" } satisfies HealthResult }),
     },
     {
       // Googleのトークンを、管理者のセッショントークンに交換する。ログイン時の1回だけ使う
@@ -30,7 +31,7 @@ export function authRoutes(d: RouteDeps): Route[] {
         const iat = Math.floor(ctx.now().getTime() / 1000);
         const exp = iat + (login.sessionSeconds ?? DEFAULT_SESSION_SECONDS);
         const token = await signSession({ sub: identity.sub, email: identity.email, iat, exp }, login.sessionSecret);
-        return { status: 200, data: { token, email: identity.email, expiresAt: new Date(exp * 1000).toISOString() } };
+        return { status: 200, data: { token, email: identity.email, expiresAt: new Date(exp * 1000).toISOString() } satisfies LoginResult };
       },
     },
     {
@@ -42,7 +43,7 @@ export function authRoutes(d: RouteDeps): Route[] {
         const picture = principal?.email ? (await ctx.repos.admins.get(principal.email.toLowerCase()))?.picture : undefined;
         return {
           status: 200,
-          data: { role: "owner", ...(principal?.email ? { email: principal.email } : {}), ...(picture ? { picture } : {}) },
+          data: { role: "owner", ...(principal?.email ? { email: principal.email } : {}), ...(picture ? { picture } : {}) } satisfies Me,
         };
       },
     },
@@ -50,7 +51,7 @@ export function authRoutes(d: RouteDeps): Route[] {
       method: "GET",
       pattern: /^\/admins$/,
       admin: true,
-      handle: async () => ({ status: 200, data: { admins: await admins.list() } }),
+      handle: async () => ({ status: 200, data: { admins: await admins.list() } satisfies AdminAccountList }),
     },
     {
       method: "POST",
@@ -61,7 +62,7 @@ export function authRoutes(d: RouteDeps): Route[] {
         data: await admins.add(
           (body as { email?: unknown } | undefined)?.email,
           principal?.kind === "owner" && principal.email ? principal.email : "(token)",
-        ),
+        ) satisfies AdminAccount,
       }),
     },
     {
@@ -70,7 +71,7 @@ export function authRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params }) => {
         await admins.remove(decodeURIComponent(params["email"]!));
-        return { status: 200, data: { removed: true } };
+        return { status: 200, data: { removed: true } satisfies AdminRemoveResult };
       },
     },
   ];

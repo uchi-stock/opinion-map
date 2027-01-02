@@ -1,4 +1,4 @@
-import type { Proposal, ProposalList, ReactionResult } from "../api/contract.js";
+import type { Proposal, ProposalDecisionResult, ProposalList, ReactionResult } from "../api/contract.js";
 import type { EventRecord, ProposalRecord, SessionRecord } from "../domain/types.js";
 import { PROMPT_MAX_LENGTH, charLength, type ProposalDecision, type ProposalInput } from "../domain/validation.js";
 import { AppError, forbidden, notFound } from "../lib/errors.js";
@@ -109,7 +109,7 @@ export function createProposalService(ctx: ServiceContext) {
      * 承認(テーマを作って開く)・却下・統合。承認前の提案だけが対象。
      * 承認でできるテーマは公開中で、開くテーマを選んでいるイベントでは、そのテーマも開く
      */
-    async decide(proposalId: string, decision: ProposalDecision): Promise<{ proposal: Proposal; session?: SessionRecord }> {
+    async decide(proposalId: string, decision: ProposalDecision): Promise<ProposalDecisionResult> {
       const proposal = await ctx.repos.proposals.get(proposalId);
       if (!proposal) throw notFound("提案");
       const event = await loadEvent(proposal.eventId, { forParticipant: false });

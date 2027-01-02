@@ -1,63 +1,37 @@
-export type OpinionKind = "experience" | "question" | "idea";
+/**
+ * APIの応答と要求の形は、`core/src/api/contract.ts` に書く。ここは、型を読み直して出すだけにする。
+ * 下に残る手書きの型は、順に contract.ts へ移す(issue #211)。
+ */
+import type { EventStatus, SessionFormat, SessionStatus } from "../../../core/src/api/contract.ts";
 
-export interface PublicSession {
-  id: string;
-  title: string;
-  prompt: string;
-  format: "talk" | "workshop" | "ost";
-  status: "draft" | "active" | "closed";
-  eventName: string;
-  acceptingOpinions: boolean;
-  showOpinions: boolean;
-  eventId: string;
-  /** いま開いている(参加者が投稿できる)テーマか */
-  isOpen: boolean;
-  /** 公開中の意見の数。イベントの公開情報のときだけ付く */
-  opinionCount?: number;
-  /** いま見ている端末の数の目安。少人数は "few"(少数)。イベントの公開情報のときだけ付く */
-  viewers?: number | "few";
-  /** 制限時間があるときの、締め切り(ISO)と、サーバーの現在時刻 */
-  deadlineAt?: string;
-  serverNow?: string;
-}
-
-/** トップページに出す、公開中のイベント */
-export interface PublicEventSummary {
-  id: string;
-  name: string;
-  description: string;
-}
-
-/** 招待URL(イベントごとに1つ)から開く画面の情報 */
-export interface PublicEvent {
-  id: string;
-  /** 下書きなら "draft"(名前や中身は返らない) */
-  status: "draft" | "active" | "archived";
-  name: string;
-  description: string;
-  /** 管理者が開くテーマを選んでいるときの一覧。null なら、公開中のテーマすべてが開いている */
-  openSessionIds: string[] | null;
-  sessions: PublicSession[];
-}
-
-export type ProposalStatus = "pending" | "approved" | "rejected" | "merged";
-
-/** 参加者が出した議題の提案。提案者の情報は持たない */
-export interface Proposal {
-  id: string;
-  title: string;
-  description: string;
-  status: ProposalStatus;
-  /** 承認でできたテーマ、または統合先のテーマ */
-  sessionId?: string;
-  reactionCount: number;
-  createdAt: string;
-}
-
-export interface ProposalList {
-  accepting: boolean;
-  proposals: Proposal[];
-}
+export type {
+  AdminOpinion,
+  AdminOpinionList,
+  EventStatus,
+  OpinionCandidate,
+  OpinionCandidateList,
+  OpinionDeleteResult,
+  OpinionEditRequest,
+  OpinionEditResult,
+  OpinionKind,
+  OpinionList,
+  OpinionResult,
+  OpinionSubmission,
+  PresenceResult,
+  Proposal,
+  ProposalList,
+  ProposalResult,
+  ProposalStatus,
+  ProposalSubmission,
+  PublicEvent,
+  PublicEventList,
+  PublicEventSummary,
+  PublicOpinion,
+  PublicSession,
+  ReactionResult,
+  SessionFormat,
+  SessionStatus,
+} from "../../../core/src/api/contract.ts";
 
 /** テーマごとの議論の記録(OST)。担当者の名前は文字列だけ */
 export interface SessionNotes {
@@ -73,53 +47,6 @@ export interface NotesEntry {
   published: boolean;
   notes: SessionNotes;
 }
-
-export interface PublicOpinion {
-  id: string;
-  body: string;
-  kind: OpinionKind;
-  createdAt: string;
-  /** いいねの数。一覧のときだけ付く */
-  reactionCount?: number;
-}
-
-export interface OpinionList {
-  hidden: boolean;
-  opinions: PublicOpinion[];
-}
-
-export interface AdminOpinionList {
-  hidden: boolean;
-  opinions: AdminOpinion[];
-}
-
-export interface OpinionSubmission {
-  body: string;
-  kind: OpinionKind;
-  submissionId: string;
-  /** 投稿者があとで編集・削除するための鍵。ブラウザにだけ保存する */
-  editKey?: string;
-}
-
-/** 話した内容の文字から作った、付箋の候補。まだ投稿されていない */
-export interface OpinionCandidate {
-  body: string;
-  kind: OpinionKind;
-}
-
-/** 管理者向けの投稿。非表示かどうかを含む */
-export interface AdminOpinion extends PublicOpinion {
-  status: "active" | "hidden";
-}
-
-export interface OpinionResult {
-  opinion: PublicOpinion;
-  duplicate: boolean;
-}
-
-export type EventStatus = "draft" | "active" | "archived";
-export type SessionStatus = "draft" | "active" | "closed";
-export type SessionFormat = "talk" | "workshop" | "ost";
 
 export interface EventRecord {
   id: string;

@@ -1,3 +1,4 @@
+import type { AdminOpinionList, OpinionDeleteResult, OpinionEditResult, OpinionResult, PresenceResult } from "../api/contract.js";
 import type { Route, RouteDeps } from "./types.js";
 import { parseEditKeyBody, parsePresence, parseReaction, parseModeration, parseOpinionCreate, parseOpinionEdit } from "../domain/validation.js";
 
@@ -12,7 +13,7 @@ export function opinionRoutes(d: RouteDeps): Route[] {
       handle: async ({ params, body }) => {
         const input = parseOpinionCreate(body, opinionMaxLength);
         const result = await opinions.submit(params["id"]!, input);
-        return { status: result.created ? 201 : 200, data: { opinion: result.opinion, duplicate: !result.created } };
+        return { status: result.created ? 201 : 200, data: { opinion: result.opinion, duplicate: !result.created } satisfies OpinionResult };
       },
     },
     {
@@ -21,7 +22,7 @@ export function opinionRoutes(d: RouteDeps): Route[] {
       admin: false,
       handle: async ({ params, body }) => ({
         status: 200,
-        data: { opinion: await opinions.edit(params["id"]!, parseOpinionEdit(body, opinionMaxLength)) },
+        data: { opinion: await opinions.edit(params["id"]!, parseOpinionEdit(body, opinionMaxLength)) } satisfies OpinionEditResult,
       }),
     },
     {
@@ -30,7 +31,7 @@ export function opinionRoutes(d: RouteDeps): Route[] {
       admin: false,
       handle: async ({ params, body }) => {
         await opinions.touchPresence(params["id"]!, parsePresence(body).deviceId);
-        return { status: 200, data: { ok: true } };
+        return { status: 200, data: { ok: true } satisfies PresenceResult };
       },
     },
     {
@@ -48,7 +49,7 @@ export function opinionRoutes(d: RouteDeps): Route[] {
       admin: false,
       handle: async ({ params, body }) => {
         await opinions.deleteByAuthor(params["id"]!, parseEditKeyBody(body));
-        return { status: 200, data: { deleted: true } };
+        return { status: 200, data: { deleted: true } satisfies OpinionDeleteResult };
       },
     },
     {
@@ -68,7 +69,7 @@ export function opinionRoutes(d: RouteDeps): Route[] {
         // 管理者は、すべての投稿を見られる
         const isAdmin = principal?.kind === "owner";
         if (isAdmin) {
-          return { status: 200, data: { hidden: false, opinions: await opinions.listForAdmin(params["id"]!) } };
+          return { status: 200, data: { hidden: false, opinions: await opinions.listForAdmin(params["id"]!) } satisfies AdminOpinionList };
         }
         return { status: 200, data: await opinions.listForParticipant(params["id"]!) };
       },

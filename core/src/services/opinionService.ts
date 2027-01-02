@@ -1,4 +1,5 @@
 import { toPublicOpinion, type EventRecord, type OpinionRecord, type PublicOpinion, type SessionRecord } from "../domain/types.js";
+import type { AdminOpinion, OpinionList, PublicEvent, PublicEventSummary, PublicSession, ReactionResult } from "../api/contract.js";
 import type { OpinionInput } from "../domain/validation.js";
 import { AppError, forbidden, notFound } from "../lib/errors.js";
 import { safeEqual } from "../lib/auth.js";
@@ -7,30 +8,6 @@ import type { OpinionEdit } from "../domain/validation.js";
 import type { ServiceContext } from "./context.js";
 import { assertSessionNotDeleting } from "./deletionGuard.js";
 
-export interface PublicSession {
-  id: string;
-  title: string;
-  prompt: string;
-  format: SessionRecord["format"];
-  status: SessionRecord["status"];
-  eventName: string;
-  acceptingOpinions: boolean;
-  showOpinions: boolean;
-  /** このテーマが属するイベント(招待URLと、テーマの切り替えに使う) */
-  eventId: string;
-  /** いま開いている(参加者が投稿できる)テーマか。未設定のイベントでは、公開中のテーマすべてが開いている */
-  isOpen: boolean;
-  /** 管理者が開くテーマを選んでいるイベントで、選ばれているテーマか(古い画面との互換) */
-  isCurrent: boolean;
-  /** 公開中の意見の数。イベントの画面で、場ごとの賑わいの目安に使う(イベントの公開情報だけ) */
-  opinionCount?: number;
-  /** いま見ている端末の数の目安。少人数だと個人を推測できるため、FEW_VIEWERS 未満は "few"(少数)。イベントの公開情報だけ */
-  viewers?: number | "few";
-  /** 制限時間があるときの締め切り(ISO)と、サーバーの現在時刻。残り時間は、端末の時計でなく、この差で出す */
-  deadlineAt?: string;
-  serverNow?: string;
-}
-
 /** この人数に満たないときは、人数を出さず、「少数」とだけ示す */
 export const FEW_VIEWERS = 5;
 /** 端末が見ている、と数える時間。画面が30秒ごとに知らせるので、取りこぼしを見込んで長めにとる */
@@ -38,30 +15,9 @@ export const PRESENCE_WINDOW_SECONDS = 90;
 /** 記録を残す時間(ttl)。数える時間より長ければよい。個人につながる記録は、短く持つ */
 const PRESENCE_TTL_SECONDS = 10 * 60;
 
-/** 参加者向けの、イベントの公開情報。下書きのテーマは含めない */
-export interface PublicEvent {
-  id: string;
-  /** 下書きなら "draft"。参加者の画面は、開始を待つ案内を出す。そのとき名前や中身は返さない */
-  status: EventRecord["status"];
-  name: string;
-  description: string;
-  /** 開くテーマが選ばれているときの、最初の1つ(古い画面との互換)。未設定なら null */
-  currentSessionId: string | null;
-  /** 開くテーマが選ばれているときの一覧。未設定なら null(公開中のテーマすべてが開いている) */
-  openSessionIds: string[] | null;
-  sessions: PublicSession[];
-}
-
 /** 人数は、5人きざみで丸める。1人の出入りで、個人が分からないようにする */
 function roundViewers(n: number): number {
   return Math.floor(n / 5) * 5;
-}
-
-/** トップページに出す、公開中のイベント。名前と説明だけ。作成者などは、含めない */
-export interface PublicEventSummary {
-  id: string;
-  name: string;
-  description: string;
 }
 
 /** トップページに出すイベントの数の上限(新しい順) */
@@ -112,11 +68,6 @@ export const DEFAULT_RATE_LIMIT: OpinionRateLimit = { max: 120, windowSeconds: 6
 
 /** 管理者が付けられる状態 */
 export type ModerationStatus = "active" | "hidden" | "deleted";
-
-/** 管理者向けの投稿。非表示かどうかを含む */
-export interface AdminOpinion extends PublicOpinion {
-  status: "active" | "hidden";
-}
 
 export const DELETED_BODY_PLACEHOLDER = "";
 
@@ -262,7 +213,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
     },
 
     /** 参加者向けの一覧。非表示の設定なら、空を返す */
-    async listForParticipant(sessionId: string): Promise<{ hidden: boolean; opinions: PublicOpinion[] }> {
+    async listForParticipant(sessionId: string): Promise<OpinionList> {
       const { session } = await loadForParticipant(sessionId);
       if (!session.showOpinionsToParticipants) return { hidden: true, opinions: [] };
       const list = await ctx.repos.opinions.listBySession(sessionId);
@@ -274,7 +225,7 @@ export function createOpinionService(ctx: ServiceContext, rateLimit: OpinionRate
      * いいねを付ける・外す。同じ投票者は、同じ投稿に1回だけ付けられる(再送は無害)。
      * 受け付け中で、公開中の投稿だけ。投票者は、IDのハッシュだけを保存する。
      */
-    async react(opinionId: string, voterId: string, reacted: boolean): Promise<{ reacted: boolean; count: number }> {
+    async react(opinionId: string, voterId: string, reacted: boolean): Promise<ReactionResult> {
       const opinion = await ctx.repos.opinions.get(opinionId);
       if (!opinion || opinion.status !== "active") throw notFound("投稿");
       const { event, session } = await loadForParticipant(opinion.sessionId);

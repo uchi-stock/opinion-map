@@ -1,3 +1,4 @@
+import type { PublicEventList } from "../api/contract.js";
 import type { Route, RouteDeps } from "./types.js";
 import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseSessionCreate, parseSessionPatch } from "../domain/validation.js";
 
@@ -132,7 +133,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       method: "GET",
       pattern: /^\/public\/events$/,
       admin: false,
-      handle: async () => ({ status: 200, data: { events: await opinions.listPublicEvents() } }),
+      handle: async () => ({ status: 200, data: { events: await opinions.listPublicEvents() } satisfies PublicEventList }),
     },
   ];
 }

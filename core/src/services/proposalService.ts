@@ -1,21 +1,10 @@
+import type { Proposal, ProposalList, ReactionResult } from "../api/contract.js";
 import type { EventRecord, ProposalRecord, SessionRecord } from "../domain/types.js";
 import { PROMPT_MAX_LENGTH, charLength, type ProposalDecision, type ProposalInput } from "../domain/validation.js";
 import { AppError, forbidden, notFound } from "../lib/errors.js";
 import { sha256Hex } from "../lib/hash.js";
 import type { ServiceContext } from "./context.js";
 import { assertNotDeleting } from "./deletionGuard.js";
-
-/** 提案に付く、いいねの数を含めた形 */
-export interface ProposalView {
-  id: string;
-  title: string;
-  description: string;
-  status: ProposalRecord["status"];
-  /** 承認でできたテーマ、または統合先のテーマ */
-  sessionId?: string;
-  reactionCount: number;
-  createdAt: string;
-}
 
 /** 受け付ける提案の数の上限(承認待ち)と、短時間の頻度の上限。誰が出したかは見ず、全体の量だけを抑える */
 export const MAX_PENDING_PROPOSALS = 100;
@@ -31,7 +20,7 @@ export function createProposalService(ctx: ServiceContext) {
     return event;
   }
 
-  async function views(event: EventRecord, list: ProposalRecord[]): Promise<ProposalView[]> {
+  async function views(event: EventRecord, list: ProposalRecord[]): Promise<Proposal[]> {
     const counts = new Map<string, number>();
     for (const r of await ctx.repos.reactions.listBySession(proposalReactionScope(event.id))) {
       counts.set(r.opinionId, (counts.get(r.opinionId) ?? 0) + 1);
@@ -53,7 +42,7 @@ export function createProposalService(ctx: ServiceContext) {
 
   return {
     /** 同じ送信IDなら、新しく作らず既存の提案を返す */
-    async submit(eventId: string, input: ProposalInput): Promise<{ proposal: ProposalView; created: boolean }> {
+    async submit(eventId: string, input: ProposalInput): Promise<{ proposal: Proposal; created: boolean }> {
       const event = await loadEvent(eventId, { forParticipant: true });
       if (event.status !== "active" || event.acceptingProposals !== true) {
         throw forbidden("not_accepting_proposals", "このイベントは、いま議題の提案を受け付けていません");
@@ -83,19 +72,19 @@ export function createProposalService(ctx: ServiceContext) {
       return { proposal: (await views(event, [record]))[0]!, created: true };
     },
 
-    async listForParticipant(eventId: string): Promise<{ accepting: boolean; proposals: ProposalView[] }> {
+    async listForParticipant(eventId: string): Promise<ProposalList> {
       const event = await loadEvent(eventId, { forParticipant: true });
       const list = (await ctx.repos.proposals.listByEvent(eventId)).filter((p) => visibleToParticipants(event, p));
       return { accepting: event.status === "active" && event.acceptingProposals === true, proposals: await views(event, list) };
     },
 
-    async listForAdmin(eventId: string): Promise<ProposalView[]> {
+    async listForAdmin(eventId: string): Promise<Proposal[]> {
       const event = await loadEvent(eventId, { forParticipant: false });
       return views(event, await ctx.repos.proposals.listByEvent(eventId));
     },
 
     /** 提案へのいいね。参加者に見える提案だけ。イベントが公開中のときだけ */
-    async react(proposalId: string, voterId: string, reacted: boolean): Promise<{ reacted: boolean; count: number }> {
+    async react(proposalId: string, voterId: string, reacted: boolean): Promise<ReactionResult> {
       const proposal = await ctx.repos.proposals.get(proposalId);
       if (!proposal) throw notFound("提案");
       const event = await loadEvent(proposal.eventId, { forParticipant: true });
@@ -120,7 +109,7 @@ export function createProposalService(ctx: ServiceContext) {
      * 承認(テーマを作って開く)・却下・統合。承認前の提案だけが対象。
      * 承認でできるテーマは公開中で、開くテーマを選んでいるイベントでは、そのテーマも開く
      */
-    async decide(proposalId: string, decision: ProposalDecision): Promise<{ proposal: ProposalView; session?: SessionRecord }> {
+    async decide(proposalId: string, decision: ProposalDecision): Promise<{ proposal: Proposal; session?: SessionRecord }> {
       const proposal = await ctx.repos.proposals.get(proposalId);
       if (!proposal) throw notFound("提案");
       const event = await loadEvent(proposal.eventId, { forParticipant: false });

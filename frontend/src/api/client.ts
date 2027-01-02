@@ -1,4 +1,24 @@
-import type { NotesEntry, PublicEventSummary, PublicSummaryResponse, Proposal, ProposalList, PublicEvent, OpinionKind, OpinionCandidate, OpinionList, OpinionResult, OpinionSubmission, PublicOpinion, PublicSession } from "./types.ts";
+import type {
+  NotesEntry,
+  OpinionCandidate,
+  OpinionCandidateList,
+  OpinionDeleteResult,
+  OpinionEditRequest,
+  OpinionEditResult,
+  OpinionList,
+  OpinionResult,
+  OpinionSubmission,
+  PresenceResult,
+  ProposalList,
+  ProposalResult,
+  ProposalSubmission,
+  PublicEvent,
+  PublicEventList,
+  PublicEventSummary,
+  PublicSession,
+  PublicSummaryResponse,
+  ReactionResult,
+} from "./types.ts";
 import { trimTrailingSlashes } from "../lib/paths.ts";
 
 export class ApiError extends Error {
@@ -46,7 +66,7 @@ const enc = encodeURIComponent;
 
 /** 招待なしで見られる、公開中のイベント(トップページ用) */
 export async function listPublicEvents(): Promise<PublicEventSummary[]> {
-  return (await request<{ events: PublicEventSummary[] }>("/public/events")).events;
+  return (await request<PublicEventList>("/public/events")).events;
 }
 
 export function getPublicEvent(eventId: string): Promise<PublicEvent> {
@@ -65,10 +85,7 @@ export function listProposals(eventId: string): Promise<ProposalList> {
   return request<ProposalList>(`/events/${enc(eventId)}/proposals`);
 }
 
-export function postProposal(
-  eventId: string,
-  input: { submissionId: string; title: string; description: string },
-): Promise<{ proposal: Proposal; duplicate: boolean }> {
+export function postProposal(eventId: string, input: ProposalSubmission): Promise<ProposalResult> {
   return request(`/events/${enc(eventId)}/proposals`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -76,7 +93,7 @@ export function postProposal(
   });
 }
 
-export function reactToProposal(proposalId: string, voterId: string, reacted: boolean): Promise<{ reacted: boolean; count: number }> {
+export function reactToProposal(proposalId: string, voterId: string, reacted: boolean): Promise<ReactionResult> {
   return request(`/proposals/${enc(proposalId)}/reaction`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -102,7 +119,7 @@ export function postOpinion(sessionId: string, submission: OpinionSubmission): P
 
 /** 話した内容の文字から、付箋の候補を作る。何も保存しない。候補は、確かめてから、ふつうの投稿として送る */
 export async function extractCandidates(sessionId: string, text: string, deviceId: string): Promise<OpinionCandidate[]> {
-  const result = await request<{ candidates: OpinionCandidate[] }>(`/sessions/${enc(sessionId)}/transcript`, {
+  const result = await request<OpinionCandidateList>(`/sessions/${enc(sessionId)}/transcript`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, deviceId }),
@@ -117,24 +134,21 @@ const jsonPost = (method: string, body: unknown): RequestInit => ({
 });
 
 /** 自分の投稿を編集する。投稿時に作った鍵が必要 */
-export function editOpinion(
-  opinionId: string,
-  input: { editKey: string; body: string; kind?: OpinionKind },
-): Promise<{ opinion: PublicOpinion }> {
+export function editOpinion(opinionId: string, input: OpinionEditRequest): Promise<OpinionEditResult> {
   return request(`/opinions/${enc(opinionId)}`, jsonPost("PATCH", input));
 }
 
 /** この画面を、いま見ている、と知らせる(端末の数の目安に使う)。失敗しても、画面には影響させない */
-export function sendPresence(sessionId: string, deviceId: string): Promise<{ ok: true }> {
+export function sendPresence(sessionId: string, deviceId: string): Promise<PresenceResult> {
   return request(`/sessions/${enc(sessionId)}/presence`, jsonPost("POST", { deviceId }));
 }
 
 /** 自分の投稿を削除する。削除すると、本文は消え、戻せない */
-export function reactToOpinion(opinionId: string, voterId: string, reacted: boolean): Promise<{ reacted: boolean; count: number }> {
+export function reactToOpinion(opinionId: string, voterId: string, reacted: boolean): Promise<ReactionResult> {
   return request(`/opinions/${enc(opinionId)}/reaction`, jsonPost("POST", { voterId, reacted }));
 }
 
-export function deleteOpinion(opinionId: string, editKey: string): Promise<{ deleted: true }> {
+export function deleteOpinion(opinionId: string, editKey: string): Promise<OpinionDeleteResult> {
   return request(`/opinions/${enc(opinionId)}/delete`, jsonPost("POST", { editKey }));
 }
 

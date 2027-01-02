@@ -1,3 +1,4 @@
+import type { OpinionCandidateList } from "../api/contract.js";
 import { parseTranscript } from "../domain/validation.js";
 import type { Route, RouteDeps } from "./types.js";
 
@@ -12,7 +13,7 @@ export function analysisRoutes(d: RouteDeps): Route[] {
       admin: false,
       handle: async ({ params, body }) => ({
         status: 200,
-        data: { candidates: await requireTranscripts().extract(params["id"]!, parseTranscript(body)) },
+        data: { candidates: await requireTranscripts().extract(params["id"]!, parseTranscript(body)) } satisfies OpinionCandidateList,
       }),
     },
     {

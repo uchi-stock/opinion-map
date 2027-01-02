@@ -1,3 +1,10 @@
+## [1.37.1](https://github.com/uchi-stock/opinion-map/compare/v1.37.0...v1.37.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([c74af31](https://github.com/uchi-stock/opinion-map/commit/c74af3169a9e0b1c99929f4387ec73dfaf37050c))
+
 # [1.37.0](https://github.com/uchi-stock/opinion-map/compare/v1.36.5...v1.37.0) (2027-01-02)
 
 

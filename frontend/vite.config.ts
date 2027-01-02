@@ -1,5 +1,7 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { purgeBootstrap } from "./bootstrapPurge.ts";
 import getAppVersionDefine from "./getAppVersionDefine.js"; // symlink（dev-standards の共有ヘルパー）
 
 // 本番の CloudFront が付ける CSP(backend/serverless.yml の ResponseHeadersPolicy)と、同じ値。
@@ -27,6 +29,12 @@ export default defineConfig({
   plugins: [react()],
   // トップページに表示するバージョンと更新日時は、リポジトリルートの package.json から、ビルド時に埋め込む
   define: getAppVersionDefine(new URL("../package.json", import.meta.url)),
+  // Bootstrap は、使っているクラスの規則だけを、ビルドに入れる(bootstrapPurge.ts)
+  css: {
+    postcss: {
+      plugins: [purgeBootstrap(fileURLToPath(new URL("./src", import.meta.url)), [fileURLToPath(new URL("./index.html", import.meta.url))])],
+    },
+  },
   server: {
     // ローカル開発では、/api をバックエンド(localServer)へ中継する
     proxy: {

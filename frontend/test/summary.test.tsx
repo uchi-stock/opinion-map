@@ -137,9 +137,9 @@ describe("管理画面の、要約の見方", () => {
       const path = url.replace(/^\/api/, "");
       const method = init?.method ?? "GET";
       calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      if (path === "/events") return json({ events: [{ id: "e1", name: "イベント", description: "", status: "active", createdAt: at, updatedAt: at }] });
-      if (path === "/events/e1/sessions") {
-        return json({ sessions: [{ id: "s1", eventId: "e1", title: "場A", prompt: "問い", format: "ost", status: "active", showOpinionsToParticipants: true, createdAt: at, updatedAt: at }] });
+      if (path === "/events/e1") return json({ id: "e1", name: "イベント", description: "", status: "active", createdAt: at, updatedAt: at });
+      if (path === "/events/e1/sessions/s1") {
+        return json({ session: { id: "s1", eventId: "e1", title: "場A", prompt: "問い", format: "ost", status: "active", showOpinionsToParticipants: true, createdAt: at, updatedAt: at }, serverNow: at });
       }
       if (method === "PATCH" && path === "/sessions/s1") return json({});
       if (path === "/sessions/s1/opinions") return json({ hidden: false, opinions: [o1] });

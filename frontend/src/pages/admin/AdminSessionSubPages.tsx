@@ -7,6 +7,7 @@ import { withBase } from "../../lib/paths.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { SessionForm } from "../../components/admin/SessionForm.tsx";
 import { latestAnalysis } from "./AdminSessionPage.tsx";
+import { describeNotFound } from "./useEventRecord.ts";
 
 type Draft = Parameters<typeof NotesEditor>[0]["draftSource"];
 
@@ -48,10 +49,11 @@ function Loaded({
 }) {
   const { state, reload } = useLoad(
     async () => {
-      const [events, { sessions }, latest] = await Promise.all([api.listEvents(), api.listSessions(eventId), latestAnalysis(api, sessionId)]);
-      const event = events.find((e) => e.id === eventId);
-      const session = sessions.find((s) => s.id === sessionId);
-      if (!event || !session) throw new Error("not_found");
+      const [event, { session }, latest] = await Promise.all([
+        api.getEvent(eventId),
+        api.getEventSession(eventId, sessionId),
+        latestAnalysis(api, sessionId),
+      ]);
       const result = latest?.run.result;
       const draftSource: Draft = result
         ? {
@@ -62,7 +64,7 @@ function Loaded({
         : null;
       return { event, session, draftSource };
     },
-    (e) => (e instanceof Error && e.message === "not_found" ? "テーマが見つかりません。" : describeError(e)),
+    describeNotFound("テーマが見つかりません。", describeError),
     [api, eventId, sessionId],
   );
   if (state.status === "loading") return <p role="status">読み込んでいます…</p>;

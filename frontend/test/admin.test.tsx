@@ -54,7 +54,7 @@ function fakeAdminBackend(
     clockAheadMs?: number;
   } = {},
 ) {
-  let sessionListCount = 0;
+  let sessionReadCount = 0;
   const state = {
     proposals: [...(initial.proposals ?? [])],
     events: [...(initial.events ?? [event()])],
@@ -79,6 +79,10 @@ function fakeAdminBackend(
       return json(created, 201);
     }
     let m = /^\/events\/([^/]+)$/.exec(path);
+    if (method === "GET" && m) {
+      const found = state.events.find((e) => e.id === m![1]);
+      return found ? json(found) : json({ error: { code: "not_found", message: "イベントが見つかりません" } }, 404);
+    }
     if (method === "DELETE" && m) {
       state.events = state.events.filter((e) => e.id !== m![1]);
       return json({ deleted: true });
@@ -87,10 +91,18 @@ function fakeAdminBackend(
       state.events = state.events.map((e) => (e.id === m![1] ? { ...e, ...body, updatedAt: `${Date.now()}` } : e));
       return json(state.events.find((e) => e.id === m![1]));
     }
+    // 通信の時間の揺れで、読み直すたびに、時刻の差は少し変わる
+    const serverClock = () => new Date(Date.now() + (initial.clockAheadMs ?? 0) + sessionReadCount++).toISOString();
+    m = /^\/events\/([^/]+)\/sessions\/([^/]+)$/.exec(path);
+    if (method === "GET" && m) {
+      const found = state.sessions.find((s) => s.id === m![2] && s.eventId === m![1]);
+      return found
+        ? json({ session: found, serverNow: serverClock() })
+        : json({ error: { code: "not_found", message: "テーマが見つかりません" } }, 404);
+    }
     m = /^\/events\/([^/]+)\/sessions$/.exec(path);
     if (method === "GET" && m) {
-      // 通信の時間の揺れで、読み直すたびに、時刻の差は少し変わる
-      const serverNow = new Date(Date.now() + (initial.clockAheadMs ?? 0) + sessionListCount++).toISOString();
+      const serverNow = serverClock();
       return json({ sessions: state.sessions.filter((s) => s.eventId === m![1]), serverNow });
     }
     if (method === "POST" && m) {
@@ -763,7 +775,7 @@ describe("テーマの画面: ボードの自動更新", () => {
     const { state, calls } = fakeAdminBackend({ opinions: [opinion("o1", "最初の意見")] });
     render(<AdminSessionPage eventId="e1" sessionId="s1" />);
     await screen.findByText("最初の意見");
-    const eventCalls = () => calls.filter((c) => c.path === "/events").length;
+    const eventCalls = () => calls.filter((c) => c.path.startsWith("/events/")).length;
     const before = eventCalls();
     state.opinions = [...state.opinions, opinion("o2", "ほかの人の意見")];
     await tick();
@@ -890,11 +902,39 @@ describe("テーマの画面: 残り時間", () => {
     const { calls } = backendWithDeadline(3);
     render(<AdminSessionPage eventId="e1" sessionId="s1" />);
     await screen.findByRole("timer");
-    const listCalls = () => calls.filter((c) => c.method === "GET" && c.path === "/events/e1/sessions").length;
+    const listCalls = () => calls.filter((c) => c.method === "GET" && c.path === "/events/e1/sessions/s1").length;
     const before = listCalls();
     // 締め切りの処理が終わるまで、サーバーの状態は「公開中」のまま
     await advance(10_000);
     expect(screen.getByText(/時間になりました/)).toBeInTheDocument();
     expect(listCalls()).toBe(before + 1);
+  });
+});
+
+describe("見つからないイベントとテーマ", () => {
+  beforeEach(() => saveAdminToken(TOKEN));
+
+  it.each([
+    ["イベントのページ", <AdminEventPage eventId="none" />, "イベントが見つかりません。"],
+    ["イベントの編集", <AdminEventEditPage eventId="none" />, "イベントが見つかりません。"],
+    ["全テーマの記録", <AdminNotesPage eventId="none" />, "イベントが見つかりません。"],
+    ["テーマのページ", <AdminSessionPage eventId="e1" sessionId="none" />, "テーマが見つかりません。"],
+    ["テーマの設定", <AdminSessionEditPage eventId="e1" sessionId="none" />, "テーマが見つかりません。"],
+  ])("%sは、案内の文を出す", async (_name, page, message) => {
+    fakeAdminBackend();
+    render(page);
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  });
+
+  it("404 以外の失敗は、サーバーの文を出す", async () => {
+    const { mock } = fakeAdminBackend();
+    const base = mock.getMockImplementation()!;
+    mock.mockImplementation(async (input, init) =>
+      String(input).endsWith("/events/e1")
+        ? json({ error: { code: "internal_error", message: "サーバーでエラーが発生しました" } }, 500)
+        : base(input, init),
+    );
+    render(<AdminEventEditPage eventId="e1" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーでエラーが発生しました");
   });
 });

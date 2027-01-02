@@ -53,10 +53,12 @@ npm run dev --workspace backend
 | `GET /me` | ログイン中の権限 | 管理者 |
 | `POST /events` | イベントを作る（下書き） | 管理者 |
 | `GET /events` | イベント一覧 | 管理者 |
+| `GET /events/:id` | イベントを1件取る。形は、一覧の1件と同じ（作成者の画像 `creatorPicture` を含む）。無ければ404 | 管理者 |
 | `PATCH /events/:id` | イベントを編集する（状態は draft / active / archived） | 管理者 |
 | `DELETE /events/:id` | 下書き・終了のイベントを、属するものごと削除する（公開中は409。消し切れなければ202で、定期実行が続ける） | 管理者 |
 | `POST /events/:id/sessions` | テーマを作る（下書き） | 管理者 |
 | `GET /events/:id/sessions` | テーマ一覧。サーバーの現在時刻（`serverNow`）も返す | 管理者 |
+| `GET /events/:id/sessions/:sessionId` | テーマを1件取る（`session`）。サーバーの現在時刻（`serverNow`）も返す。イベントとテーマの組が合わなければ404 | 管理者 |
 | `PATCH /sessions/:id` | テーマを編集する（状態は draft / active / closed） | 管理者 |
 | `GET /public/events` | 公開中(active)のイベントの一覧。名前と説明だけ。トップページに出す。新しい順で、50件まで | 不要 |
 | `GET /sessions/:id` | 問いなどの表示用の情報 | 不要 |

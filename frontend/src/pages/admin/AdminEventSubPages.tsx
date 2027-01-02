@@ -7,6 +7,7 @@ import { ProposalAdminSection } from "../../components/admin/ProposalAdminSectio
 import { UsageSection } from "../../components/admin/UsageSection.tsx";
 import { withBase } from "../../lib/paths.ts";
 import { useLoad } from "../../lib/useLoad.ts";
+import { describeNotFound } from "./useEventRecord.ts";
 
 interface Context {
   api: AdminApi;
@@ -38,12 +39,10 @@ function Loaded({
 }) {
   const { state, reload } = useLoad(
     async () => {
-      const [events, { sessions }] = await Promise.all([api.listEvents(), api.listSessions(eventId)]);
-      const event = events.find((e) => e.id === eventId);
-      if (!event) throw new Error("not_found");
+      const [event, { sessions }] = await Promise.all([api.getEvent(eventId), api.listSessions(eventId)]);
       return { event, sessions };
     },
-    (e) => (e instanceof Error && e.message === "not_found" ? "イベントが見つかりません。" : describeError(e)),
+    describeNotFound("イベントが見つかりません。", describeError),
     [api, eventId],
   );
   if (state.status === "loading") return <p role="status">読み込んでいます…</p>;

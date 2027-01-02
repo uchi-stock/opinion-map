@@ -159,6 +159,10 @@ npm run dev --workspace backend
 - 文字数の上限は、初期値が300文字である
 - 本文はそのまま保存する。HTMLのエスケープは、表示側で行う
 - 想定外のエラーでは、詳細や投稿本文を返さない
+- 1KiB以上の応答は、リクエストが受け付けるなら gzip にして返す（`src/lambdaAdapter.ts`）
+  - HTTP API には、圧縮の設定がない
+  - CloudFront の `Compress: true` は、`/api/*` では働かない。キャッシュしないポリシー（CachingDisabled）が、圧縮に対応しないためである
+  - 意見の一覧は、各300文字の1500件で約1.5MiBが、約540KiBになる（`test/opinionListSize.test.ts` で測る）
 
 ## DynamoDB
 

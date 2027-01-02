@@ -32,5 +32,5 @@ export async function dispatch(
     return { ignored: true };
   }
   const request = toHttpRequest(event, apiPrefix ? { stripPrefix: apiPrefix } : {});
-  return toHttpApiResult(await app.handleRequest(request));
+  return toHttpApiResult(await app.handleRequest(request), request.headers["accept-encoding"]);
 }

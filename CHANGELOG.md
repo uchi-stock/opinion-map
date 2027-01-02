@@ -1,3 +1,10 @@
+# [1.38.0](https://github.com/uchi-stock/opinion-map/compare/v1.37.1...v1.38.0) (2027-01-02)
+
+
+### Features
+
+* **admin:** イベントとテーマを1件取るAPIを足し、管理画面を切り替える ([73314ba](https://github.com/uchi-stock/opinion-map/commit/73314ba3104c752faaacdef123e46d9b72a7b311))
+
 ## [1.37.1](https://github.com/uchi-stock/opinion-map/compare/v1.37.0...v1.37.1) (2027-01-02)
 
 

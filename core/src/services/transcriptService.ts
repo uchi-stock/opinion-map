@@ -1,5 +1,6 @@
 import { AppError, badRequest, notFound } from "../lib/errors.js";
-import { validateCandidates, type OpinionCandidate } from "../insights/transcriptValidation.js";
+import type { OpinionCandidate } from "../api/contract.js";
+import { validateCandidates } from "../insights/transcriptValidation.js";
 import type { InsightProvider } from "../insights/types.js";
 import { DEFAULT_OPINION_MAX_LENGTH } from "../domain/validation.js";
 import type { ServiceContext } from "./context.js";

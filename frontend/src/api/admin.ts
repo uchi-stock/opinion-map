@@ -11,6 +11,7 @@ import type {
   NotesEntry,
   SessionNotes,
   Proposal,
+  ProposalList,
   AdminOpinionList,
   SessionFormat,
   SessionRecord,
@@ -102,7 +103,7 @@ export function createAdminApi(token: string) {
       return send("GET", `/events/${enc(eventId)}/usage`);
     },
     async listProposals(eventId: string): Promise<Proposal[]> {
-      return (await send<{ proposals: Proposal[] }>("GET", `/events/${enc(eventId)}/proposals`)).proposals;
+      return (await send<ProposalList>("GET", `/events/${enc(eventId)}/proposals`)).proposals;
     },
     decideProposal(
       id: string,

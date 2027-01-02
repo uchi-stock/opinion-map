@@ -1,14 +1,9 @@
 import { AnalysisOutputError } from "../analysis/validation.js";
+import type { OpinionCandidate } from "../api/contract.js";
 import { OPINION_KINDS, type OpinionKind } from "../domain/types.js";
 
 /** 1回で返す候補の数の上限 */
 export const MAX_CANDIDATES = 20;
-
-/** 付箋の候補。まだ保存されていない。使う人が確かめて、編集してから投稿する */
-export interface OpinionCandidate {
-  body: string;
-  kind: OpinionKind;
-}
 
 // 制御文字を探すことが目的の正規表現なので、no-control-regex は意図して許可する
 // oxlint-disable-next-line no-control-regex

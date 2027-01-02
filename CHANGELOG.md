@@ -1,3 +1,10 @@
+## [1.36.3](https://github.com/uchi-stock/opinion-map/compare/v1.36.2...v1.36.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **admin:** 管理者の画面の残り時間を、サーバーの時刻で出す ([#281](https://github.com/uchi-stock/opinion-map/issues/281)) ([812003f](https://github.com/uchi-stock/opinion-map/commit/812003f67e2ceb44749b8cc8bbbce2474cbcb6d7)), closes [#216](https://github.com/uchi-stock/opinion-map/issues/216)
+
 ## [1.36.2](https://github.com/uchi-stock/opinion-map/compare/v1.36.1...v1.36.2) (2027-01-02)
 
 

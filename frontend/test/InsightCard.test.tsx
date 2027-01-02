@@ -8,8 +8,11 @@ import { InsightCard } from "../src/components/admin/InsightCard.tsx";
 const base: Insight = {
   id: "i1",
   analysisRunId: "r1",
+  sessionId: "s1",
   clusterId: "c1",
   providerName: "fake",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
   ai: { commonPoints: ["共通A"], differences: ["違いB"], premiseDifferences: [], questions: ["問いC"] },
   approved: false,
 };

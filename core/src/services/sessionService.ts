@@ -1,3 +1,4 @@
+import type { NotesEntry } from "../api/contract.js";
 import type { SessionNotes, SessionRecord } from "../domain/types.js";
 import type { NotesInput, SessionInput, SessionPatch } from "../domain/validation.js";
 import { conflict, notFound } from "../lib/errors.js";
@@ -100,9 +101,7 @@ export function createSessionService(ctx: ServiceContext) {
      * イベントの全テーマの記録。管理者は、すべて(未公開を含む)。
      * 参加者は、公開済みのものだけで、下書きのイベント・テーマは存在しないものとして扱う
      */
-    async listNotes(eventId: string, forAdmin: boolean): Promise<
-      { sessionId: string; title: string; published: boolean; notes: SessionNotes }[]
-    > {
+    async listNotes(eventId: string, forAdmin: boolean): Promise<NotesEntry[]> {
       const event = await ctx.repos.events.get(eventId);
       if (!event || (!forAdmin && (event.status === "draft" || event.deletingAt !== undefined))) throw notFound("イベント");
       const sessions = await ctx.repos.sessions.listByEvent(eventId);

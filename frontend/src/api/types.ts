@@ -2,12 +2,25 @@
  * APIの応答と要求の形は、`core/src/api/contract.ts` に書く。ここは、型を読み直して出すだけにする。
  * 下に残る手書きの型は、順に contract.ts へ移す(issue #211)。
  */
-import type { EventStatus, SessionFormat, SessionStatus } from "../../../core/src/api/contract.ts";
+import type { EventStatus, SessionFormat, SessionNotes, SessionStatus } from "../../../core/src/api/contract.ts";
 
 export type {
   AdminOpinion,
   AdminOpinionList,
+  AnalysisCluster,
+  AnalysisResult,
+  PublicAnalysisRun as AnalysisRun,
+  AnalysisRunList,
+  AnalysisStatus,
   EventStatus,
+  Insight,
+  InsightContent,
+  InsightList,
+  InsightUpdateRequest,
+  NotesEntry,
+  NotesList,
+  NotesSaveRequest,
+  NotesSaveResult,
   OpinionCandidate,
   OpinionCandidateList,
   OpinionDeleteResult,
@@ -28,25 +41,12 @@ export type {
   PublicEventSummary,
   PublicOpinion,
   PublicSession,
+  PublicSummaryResponse,
   ReactionResult,
   SessionFormat,
+  SessionNotes,
   SessionStatus,
 } from "../../../core/src/api/contract.ts";
-
-/** テーマごとの議論の記録(OST)。担当者の名前は文字列だけ */
-export interface SessionNotes {
-  conclusion: string;
-  nextActions: { text: string; owner: string }[];
-  openQuestions: string[];
-  updatedAt: string;
-}
-
-export interface NotesEntry {
-  sessionId: string;
-  title: string;
-  published: boolean;
-  notes: SessionNotes;
-}
 
 export interface EventRecord {
   id: string;
@@ -105,37 +105,6 @@ export interface SessionDetail {
   serverNow: string;
 }
 
-export type AnalysisStatus = "queued" | "running" | "succeeded" | "failed";
-
-export interface AnalysisCluster {
-  id: string;
-  level: number;
-  parentId: string | null;
-  title: string;
-  summary: string;
-  opinionIds: string[];
-}
-
-export interface AnalysisResult {
-  overview: string;
-  clusters: AnalysisCluster[];
-  /** 分析の入力にあったのに、どのクラスタにも入らなかった投稿 */
-  unclassifiedOpinionIds: string[];
-}
-
-export interface AnalysisRun {
-  id: string;
-  sessionId: string;
-  status: AnalysisStatus;
-  requestedAt: string;
-  completedAt?: string;
-  providerName: string;
-  inputCount: number;
-  newOpinionCount: number;
-  error?: { code: string; summary: string };
-  result?: AnalysisResult;
-}
-
 export interface AdminAccount {
   email: string;
   addedAt: string;
@@ -149,44 +118,3 @@ export interface UsageSummary {
   analysis: { used: number; limit: number };
   insight: { used: number; limit: number };
 }
-
-export interface InsightContent {
-  commonPoints: string[];
-  differences: string[];
-  premiseDifferences: string[];
-  questions: string[];
-}
-
-export interface Insight {
-  id: string;
-  analysisRunId: string;
-  clusterId: string;
-  providerName: string;
-  /** AIの出力。変更しない */
-  ai: InsightContent;
-  /** 管理者の編集。AIの出力とは別に持つ */
-  edited?: InsightContent;
-  approved: boolean;
-}
-
-/** 参加者に見せる要約。管理者が公開したものだけ(AIによる要約) */
-export type PublicSummaryResponse =
-  | { published: false }
-  | {
-      published: true;
-      overview: string;
-      completedAt?: string;
-      newOpinionCount: number;
-      clusters: {
-        id: string;
-        level: number;
-        parentId: string | null;
-        title: string;
-        summary: string;
-        opinionCount: number;
-        opinionIds?: string[];
-      }[];
-      unclassifiedCount: number;
-      unclassifiedOpinionIds?: string[];
-      insights: { clusterId: string; content: InsightContent }[];
-    };

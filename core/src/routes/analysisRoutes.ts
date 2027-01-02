@@ -1,4 +1,4 @@
-import type { OpinionCandidateList } from "../api/contract.js";
+import type { AnalysisRunList, InsightList, OpinionCandidateList } from "../api/contract.js";
 import { parseTranscript } from "../domain/validation.js";
 import type { Route, RouteDeps } from "./types.js";
 
@@ -28,7 +28,7 @@ export function analysisRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params }) => ({
         status: 200,
-        data: { analyses: await requireAnalyses().list(params["id"]!) },
+        data: { analyses: await requireAnalyses().list(params["id"]!) } satisfies AnalysisRunList,
       }),
     },
     {
@@ -52,7 +52,7 @@ export function analysisRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params }) => ({
         status: 200,
-        data: { insights: await requireInsights().list(params["id"]!) },
+        data: { insights: await requireInsights().list(params["id"]!) } satisfies InsightList,
       }),
     },
     {

@@ -1,7 +1,7 @@
+import type { AnalysisCluster, AnalysisResult, AnalysisStatus } from "../api/contract.js";
 import type { OpinionKind } from "../domain/types.js";
 
-/** 分析の実行の状態 */
-export type AnalysisStatus = "queued" | "running" | "succeeded" | "failed";
+export type { AnalysisCluster, AnalysisResult, AnalysisStatus };
 
 export interface AnalysisOpinion {
   id: string;
@@ -19,27 +19,8 @@ export interface AnalysisRequest {
   opinions: AnalysisOpinion[];
 }
 
-export interface AnalysisCluster {
-  id: string;
-  /** 階層の深さ。1が最も大きなまとまり */
-  level: number;
-  parentId: string | null;
-  title: string;
-  summary: string;
-  /** 属する元の投稿のID。重複しない。1つの投稿が、複数のクラスタに属してもよい */
-  opinionIds: string[];
-}
-
 /** 分析基盤が返す結果。アプリ側で検証してから使う */
-export interface RawAnalysisResult {
-  overview: string;
-  clusters: AnalysisCluster[];
-}
-
-/** 検証済みの結果。結果のどのクラスタにも現れなかった投稿も、必ず持つ */
-export interface AnalysisResult extends RawAnalysisResult {
-  unclassifiedOpinionIds: string[];
-}
+export type RawAnalysisResult = Pick<AnalysisResult, "overview" | "clusters">;
 
 export type ProviderRunState =
   | { status: "running" }

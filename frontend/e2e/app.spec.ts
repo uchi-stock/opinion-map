@@ -15,6 +15,52 @@ test("画面に、CSP(Report-Only)のヘッダーが付く", async ({ page }) =>
   }
 });
 
+// 日本語フォントの @font-face の宣言は大きい。最初の表示を止めないよう、後から読む(issue #214)
+test.describe("フォントの読み込み", () => {
+  // 最初の HTML が読む CSS の URL
+  async function initialStylesheets(request: import("@playwright/test").APIRequestContext): Promise<string[]> {
+    const html = await (await request.get("/")).text();
+    return [...html.matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"/g)].map((match) => match[1]!);
+  }
+
+  test("フォントの宣言は、最初に読む CSS に入れず、後から読む", async ({ page, request }) => {
+    const hrefs = await initialStylesheets(request);
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect(await (await request.get(href)).text()).not.toContain("@font-face");
+    }
+
+    await page.goto("/");
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.fonts].some((font) => font.family.includes("M PLUS Rounded 1c") && font.status === "loaded"),
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("フォントの CSS を読めなくても、画面は端末のフォントで表示される", async ({ page, request }) => {
+    const initial = await initialStylesheets(request);
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => errors.push(error));
+    await page.route("**/*.css", (route) =>
+      initial.includes(new URL(route.request().url()).pathname) ? route.continue() : route.abort(),
+    );
+    // 読み込みの失敗が処理されたことを、警告で確かめる(処理されないと、警告は出ず、pageerror になる)
+    const warned = page.waitForEvent("console", {
+      predicate: (message) => message.text().includes("フォントを読み込めませんでした"),
+      timeout: 10_000,
+    });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Opinion Map" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "サンプル" })).toBeVisible();
+    await warned;
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe("トップページ", () => {
   test("サンプルのボードが表示される", async ({ page }, testInfo) => {
     await page.goto("/");

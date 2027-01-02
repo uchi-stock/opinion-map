@@ -1,4 +1,4 @@
-import type { PublicEventList } from "../api/contract.js";
+import type { NotesList, NotesSaveResult, PublicEventList } from "../api/contract.js";
 import type { EventRecord } from "../domain/types.js";
 import type { Route, RouteDeps } from "./types.js";
 import { parseEventCreate, parseEventPatch, parseNotes, parseClientError, parseSessionCreate, parseSessionPatch } from "../domain/validation.js";
@@ -124,7 +124,8 @@ export function eventRoutes(d: RouteDeps): Route[] {
       admin: true,
       handle: async ({ params, body }) => {
         const session = await sessions.saveNotes(params["id"]!, parseNotes(body));
-        return { status: 200, data: { notes: session.notes, published: session.notesPublished === true } };
+        // 保存した直後のテーマは、必ず記録を持つ
+        return { status: 200, data: { notes: session.notes!, published: session.notesPublished === true } satisfies NotesSaveResult };
       },
     },
     {
@@ -134,7 +135,7 @@ export function eventRoutes(d: RouteDeps): Route[] {
       handle: async ({ params, principal }) => {
         // 管理者は、イベントの記録を、未公開を含めてすべて見られる
         const isAdmin = principal?.kind === "owner";
-        return { status: 200, data: { notes: await sessions.listNotes(params["id"]!, isAdmin) } };
+        return { status: 200, data: { notes: await sessions.listNotes(params["id"]!, isAdmin) } satisfies NotesList };
       },
     },
     {

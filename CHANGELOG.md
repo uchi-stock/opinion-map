@@ -1,3 +1,10 @@
+## [1.36.4](https://github.com/uchi-stock/opinion-map/compare/v1.36.3...v1.36.4) (2027-01-02)
+
+
+### Performance Improvements
+
+* **frontend:** フォントのCSSを最初のCSSから分け、後から読む ([#287](https://github.com/uchi-stock/opinion-map/issues/287)) ([c61395e](https://github.com/uchi-stock/opinion-map/commit/c61395e97b4c423e7cba883246e02c36aa7719fd)), closes [#214](https://github.com/uchi-stock/opinion-map/issues/214)
+
 ## [1.36.3](https://github.com/uchi-stock/opinion-map/compare/v1.36.2...v1.36.3) (2027-01-02)
 
 
